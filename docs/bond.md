@@ -42,7 +42,7 @@ The [independent calculation](https://github.com/physicsrob/antsolve/blob/273dcf
 found 42.59 + j11.45 mS at the base with a finer tube and box. The
 [digitized measurement](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/compatibility/validation/evidence/box.csv)
 reads about 44.5 + j0 mS. The experiment used a 780 mm square sheet.
-[Page 9 of the report](Antsolve-antenna-accuracy.pdf#page=9) compares
+[The box experiment](antenna-validation.md#8-monopole-on-a-conducting-box) compares
 the finite-sheet model with both measured rod positions. Agreement
 between solvers and power balance can coexist with a substantial
 discrepancy from the experiment.

@@ -111,6 +111,8 @@ The drawing gives the length as 8 inches and the **diameters** as
 to **623.55 MHz**.
 
 The measured dots in the 1982 figures put the crossing near **633 MHz**.
+The [validation report](antenna-validation.md#3-fully-insulated-dipole) compares
+all 40 readings with NEC-2, OpenNEC and Antsolve.
 [Burke's 1989 graph](https://archive.org/download/DTIC_ADA215345/DTIC_ADA215345.pdf#page=53)
 gives about 634 MHz. The measured stars in the 2001 graph give about
 645 MHz. These are different printings of **one experiment**. A shift

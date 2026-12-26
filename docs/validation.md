@@ -1,7 +1,7 @@
 # Numerical validation
 
-For a comparison with real antennas, start with [measurements](accuracy.md)
-or the [19 experiments in the validation report](Antsolve-antenna-accuracy.pdf).
+For comparisons with real antennas, see the [accuracy guide](accuracy.md)
+or the [19 experiments in the antenna validation report](antenna-validation.md).
 Here we check three things that can go wrong before a prediction reaches
 the workbench.
 
@@ -25,7 +25,7 @@ independent calculations, reciprocity and energy conservation.
 ### Installed antennas
 
 The new installation examples are numerical comparisons. The
-[19 experiments](accuracy.md) use other drawings.
+[19 experiments](antenna-validation.md) use other drawings.
 
 * The [feeder and mast comparisons](installations.md) check symmetry,
   orientation and whether the ranking changes as the mesh is refined.
@@ -153,7 +153,7 @@ when moving mesh boundaries.
 
 On the [NBS dipole range](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/paired/README.md#two-dipoles-on-the-nbs-range)
 we replaced eight graded intervals on each arm with eight equal ones,
-keeping the 10 mm feed fixed. The mean path loss error rose from 0.56
+keeping the 10 mm feed fixed. The mean [path loss](antenna-validation.md#minimum-path-loss-for-all-36-scans) error rose from 0.56
 to 1.12 dB for NEC-2. Antsolve stayed at 0.50 dB. The largest change
 at any one point was 2.71 dB with NEC-2 and under 0.005 dB with
 Antsolve. Making all 17 intervals equal also changed the drive width.
@@ -164,7 +164,7 @@ distribution change relative to the original wire model. The [controlled
 comparison](https://github.com/physicsrob/antsolve/blob/273dcf189e8dda3618f0545bea91e3cd5b7d3844/research/validation/paired/README.md#two-wire-feed)
 below changes only the angular orders on identical tubes. It shows
 simulated current halfway down the line, followed by errors against
-the measured reflection at five lengths.
+the [measured reflection at five lengths](antenna-validation.md#9-dipole-fed-by-a-two-wire-line).
 
 <picture>
   <source media="(max-width: 720px)" srcset="figures/feeder-current-narrow.svg">
@@ -190,8 +190,8 @@ let us change the tip and feed separately on a finer mesh. At the
 same frequency, capping the tube lowered the center susceptance from
 12.26 to 11.06 mS. Adding the coaxial line brought it back up to
 12.18 mS. The connector dimensions and calibration plane are unknown.
-See pages 9 and 24 of the [report](Antsolve-antenna-accuracy.pdf)
-for both mounting positions. The installed [coaxial solver](coaxial-feed.md)
+Compare [both mounting positions](antenna-validation.md#admittance-at-both-feed-positions)
+with the [coaxial feed model](antenna-validation.md#monopole-on-a-box-with-a-coaxial-feed). The installed [coaxial solver](coaxial-feed.md)
 requires rotational symmetry and cannot model this box.
 
 ### How much common current does the wall induce?

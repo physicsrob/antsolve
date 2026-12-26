@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="337" viewBox="0 0 920 337" role="img" aria-label="Metal half-loop and centered block on a conducting sheet. In the full loop the split specimen has PTFE on the left and HiK on the feed side.">
+<rect width="920" height="337" rx="14" fill="#f5f9fa"/>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<text x="229" y="41" font-size="23" fill="#10293b" text-anchor="middle" font-weight="700">Laboratory half-loop</text>
+<text x="687" y="41" font-size="23" fill="#10293b" text-anchor="middle" font-weight="700">Split block in the full loop</text>
+<rect x="124.98759305210919" y="97.93548387096773" width="178.02481389578162" height="98.06451612903227" rx="2" fill="#c3e2dd" stroke="#006d67" stroke-width="2.1"/>
+<path d="M100.00 196.00L100.00 82.00L328.00 82.00L328.00 184.00" stroke="#10293b" stroke-width="5.5" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M34.00 196.00L394.00 196.00" stroke="#405b6b" stroke-width="5.4" stroke-dasharray="none" fill="none"/>
+<text x="214" y="153" font-size="18" fill="#006d67" text-anchor="middle" font-weight="700">Dielectric block</text>
+<path d="M328.00 183.00L328.00 197.00" stroke="#ad4a1e" stroke-width="8.5" stroke-dasharray="none" fill="none"/>
+<path d="M328.00 197.00L328.00 244.00" stroke="#ad4a1e" stroke-width="2.7" stroke-dasharray="none" fill="none"/>
+<path d="M318.00 197.00L318.00 244.00" stroke="#10293b" stroke-width="2.5" stroke-dasharray="none" fill="none"/>
+<path d="M338.00 197.00L338.00 244.00" stroke="#10293b" stroke-width="2.5" stroke-dasharray="none" fill="none"/>
+<text x="165" y="226" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">Metal sheet</text>
+<text x="328" y="268" font-size="18" fill="#ad4a1e" text-anchor="middle" font-weight="700">Coax feed</text>
+<text x="165" y="261" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">3.02 in wide</text>
+<text x="165" y="286" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">1.51 in high</text>
+<rect x="596.9875930521092" y="97.93548387096773" width="178.02481389578162" height="196.12903225806454" rx="2" fill="#c3e2dd" stroke="#006d67" stroke-width="2.1"/>
+<path d="M800.00 187.00L800.00 82.00L572.00 82.00L572.00 310.00L800.00 310.00L800.00 205.00" stroke="#10293b" stroke-width="5.5" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="686" y="98.93548387096773" width="88.01240694789081" height="194.12903225806454" fill="#d4e3ef"/>
+<path d="M686.00 97.94L686.00 294.06" stroke="#405b6b" stroke-width="2" stroke-dasharray="none" fill="none"/>
+<path d="M524.00 196.00L845.00 196.00" stroke="#91aaa9" stroke-width="1.9" stroke-dasharray="7 7" fill="none"/>
+<text x="641.4937965260546" y="166" font-size="19" fill="#006d67" text-anchor="middle" font-weight="700">PTFE</text>
+<text x="641.4937965260546" y="235" font-size="19" fill="#006d67" text-anchor="middle" font-weight="400">PTFE</text>
+<text x="730.5062034739454" y="166" font-size="19" fill="#10293b" text-anchor="middle" font-weight="700">HiK</text>
+<text x="730.5062034739454" y="235" font-size="19" fill="#10293b" text-anchor="middle" font-weight="400">HiK</text>
+<text x="686" y="331" font-size="16" fill="#405b6b" text-anchor="middle" font-weight="400">Image below dashed line</text>
+<path d="M800.00 187.00L800.00 205.00" stroke="#ad4a1e" stroke-width="8.5" stroke-dasharray="none" fill="none"/>
+<path d="M808.00 196.00L851.00 196.00" stroke="#ad4a1e" stroke-width="2.1" stroke-dasharray="none" fill="none"/>
+<text x="855" y="202" font-size="17" fill="#ad4a1e" text-anchor="start" font-weight="700">Feed</text>
+<path d="M438.00 170.00L468.00 170.00" stroke="#006d67" stroke-width="3.4" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M458.00 160.00L468.00 170.00L458.00 180.00" stroke="#006d67" stroke-width="3.4" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</svg>

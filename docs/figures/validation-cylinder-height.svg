@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="320" viewBox="0 0 920 320" role="img" aria-label="The measured height decreases as diameter increases. Neither wire scan bracketed the last crossing.">
+<rect width="920" height="320" rx="14" fill="#f5f9fa"/>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<circle cx="61" cy="28" r="6.6" fill="#10293b" stroke="#f5f9fa" stroke-width="1.2"/>
+<text x="76" y="34" font-size="19" fill="#10293b" text-anchor="start" font-weight="700">Measured</text>
+<path d="M220.00 28.00L263.00 28.00" stroke="#ad4a1e" stroke-width="4.2" stroke-dasharray="9 6" fill="none"/>
+<text x="274" y="34" font-size="19" fill="#10293b" text-anchor="start" font-weight="700">NEC-2 / OpenNEC</text>
+<path d="M473.00 28.00L516.00 28.00" stroke="#006d67" stroke-width="4.2" stroke-dasharray="none" fill="none"/>
+<text x="527" y="34" font-size="19" fill="#10293b" text-anchor="start" font-weight="700">Antsolve gap</text>
+<path d="M686.00 28.00L729.00 28.00" stroke="#6542a5" stroke-width="4.2" stroke-dasharray="3 6" fill="none"/>
+<text x="740" y="34" font-size="19" fill="#10293b" text-anchor="start" font-weight="700">Coax + disk</text>
+<text x="60" y="72" font-size="19" fill="#10293b" text-anchor="start" font-weight="700">Height above screen, m</text>
+<path d="M63.00 237.19L864.00 237.19" stroke="#c5d7dd" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<text x="51" y="243.1923076923077" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">1.4</text>
+<path d="M63.00 208.15L864.00 208.15" stroke="#c5d7dd" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<text x="51" y="214.15384615384613" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">1.6</text>
+<path d="M63.00 179.12L864.00 179.12" stroke="#c5d7dd" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<text x="51" y="185.1153846153846" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">1.8</text>
+<path d="M63.00 150.08L864.00 150.08" stroke="#c5d7dd" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<text x="51" y="156.0769230769231" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">2</text>
+<path d="M63.00 121.04L864.00 121.04" stroke="#c5d7dd" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<text x="51" y="127.0384615384615" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">2.2</text>
+<path d="M63.00 92.00L864.00 92.00" stroke="#c5d7dd" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<text x="51" y="98.0" font-size="18" fill="#405b6b" text-anchor="end" font-weight="400">2.4</text>
+<path d="M63.00 243.00L63.00 249.00" stroke="#9fb8bf" stroke-width="1.7" stroke-dasharray="none" fill="none"/>
+<text x="63.0" y="270" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">0</text>
+<path d="M220.68 243.00L220.68 249.00" stroke="#9fb8bf" stroke-width="1.7" stroke-dasharray="none" fill="none"/>
+<text x="220.6771653543307" y="270" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">25</text>
+<path d="M378.35 243.00L378.35 249.00" stroke="#9fb8bf" stroke-width="1.7" stroke-dasharray="none" fill="none"/>
+<text x="378.3543307086614" y="270" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">50</text>
+<path d="M536.03 243.00L536.03 249.00" stroke="#9fb8bf" stroke-width="1.7" stroke-dasharray="none" fill="none"/>
+<text x="536.0314960629921" y="270" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">75</text>
+<path d="M693.71 243.00L693.71 249.00" stroke="#9fb8bf" stroke-width="1.7" stroke-dasharray="none" fill="none"/>
+<text x="693.7086614173228" y="270" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">100</text>
+<path d="M851.39 243.00L851.39 249.00" stroke="#9fb8bf" stroke-width="1.7" stroke-dasharray="none" fill="none"/>
+<text x="851.3858267716536" y="270" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">125</text>
+<path d="M106.77 124.25L150.54 132.90L238.08 147.52L325.62 160.63L413.16 172.70L500.70 183.89L588.24 194.26L675.78 203.87L763.32 212.77L850.86 221.03" stroke="#6542a5" stroke-width="3.8" stroke-dasharray="2 7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M106.77 115.91L150.54 126.40L238.08 143.05L325.62 157.63L413.16 171.15L500.70 183.85L588.24 195.84L675.78 207.19L763.32 218.04L850.86 228.60" stroke="#006d67" stroke-width="3.8" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M106.77 114.98L150.54 124.20L238.08 138.81L325.62 151.98L413.16 165.01L500.70 178.48L588.24 192.88L675.78 208.74L763.32 227.10" stroke="#ad4a1e" stroke-width="3.8" stroke-dasharray="9 6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="106.77001312335958" cy="110.16772524928771" r="6.3" fill="#10293b" stroke="#f5f9fa" stroke-width="1.2"/>
+<circle cx="150.54002624671915" cy="119.0346732549857" r="6.3" fill="#10293b" stroke="#f5f9fa" stroke-width="1.2"/>
+<circle cx="238.08005249343833" cy="134.14878917378917" r="6.3" fill="#10293b" stroke="#f5f9fa" stroke-width="1.2"/>
+<circle cx="325.62007874015745" cy="147.8522542735043" r="6.3" fill="#10293b" stroke="#f5f9fa" stroke-width="1.2"/>
+<circle cx="413.16010498687666" cy="160.14506855413106" r="6.3" fill="#10293b" stroke="#f5f9fa" stroke-width="1.2"/>
+<circle cx="500.7001312335958" cy="171.83331819800566" r="6.3" fill="#10293b" stroke="#f5f9fa" stroke-width="1.2"/>
+<circle cx="588.2401574803149" cy="182.31243856837608" r="6.3" fill="#10293b" stroke="#f5f9fa" stroke-width="1.2"/>
+<circle cx="675.7801837270341" cy="192.99308048433048" r="6.3" fill="#10293b" stroke="#f5f9fa" stroke-width="1.2"/>
+<circle cx="763.3202099737533" cy="203.67372240028493" r="6.3" fill="#10293b" stroke="#f5f9fa" stroke-width="1.2"/>
+<circle cx="850.8602362204724" cy="215.36197204415953" r="6.3" fill="#10293b" stroke="#f5f9fa" stroke-width="1.2"/>
+<text x="462" y="302" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="400">Cylinder diameter, mm</text>
+</g>
+</svg>

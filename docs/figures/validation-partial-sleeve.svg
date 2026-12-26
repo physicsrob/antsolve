@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="238" viewBox="0 0 920 238" role="img" aria-label="A sleeve covers the top 100.1 mm of the rod. The lower 26.1 mm remains exposed.">
+<rect width="920" height="238" rx="14" fill="#f5f9fa"/>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<text x="192" y="34" font-size="20" fill="#10293b" text-anchor="middle" font-weight="700">Bare rod</text>
+<text x="630" y="34" font-size="20" fill="#10293b" text-anchor="middle" font-weight="700">Rod with sleeve</text>
+<path d="M416.00 15.00L416.00 224.00" stroke="#c5d7dd" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<rect x="48" y="188" width="222" height="7" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<rect x="154" y="52" width="10" height="136" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<rect x="154" y="179" width="10" height="9" fill="#ad4a1e" stroke="none" stroke-width="1" rx="0"/>
+<text x="159" y="221" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">Conducting plane</text>
+<rect x="454" y="188" width="222" height="7" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<rect x="560" y="52" width="10" height="136" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<rect x="560" y="179" width="10" height="9" fill="#ad4a1e" stroke="none" stroke-width="1" rx="0"/>
+<text x="565" y="221" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">Conducting plane</text>
+<path d="M117.00 52.00L117.00 188.00" stroke="#405b6b" stroke-width="1.6" stroke-dasharray="none" fill="none"/>
+<polygon points="117,52 114.396,58.2 119.604,58.2" fill="#405b6b"/>
+<polygon points="117,188 114.396,181.8 119.604,181.8" fill="#405b6b"/>
+<path d="M113.00 52.00L152.00 52.00" stroke="#405b6b" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<text x="105" y="107" font-size="18" fill="#405b6b" text-anchor="end" font-weight="700">126.2</text>
+<text x="105" y="130" font-size="17" fill="#405b6b" text-anchor="end" font-weight="700">mm</text>
+<path d="M159.00 112.00L198.00 112.00L228.00 89.00" stroke="#405b6b" stroke-width="1.6" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="159" cy="112" r="3.1" fill="#405b6b" stroke="none" stroke-width="1"/>
+<text x="235" y="94" font-size="18" fill="#10293b" text-anchor="start" font-weight="700">6 mm diameter</text>
+<path d="M159.00 183.00L213.00 151.00L236.00 151.00" stroke="#ad4a1e" stroke-width="1.6" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="159" cy="183" r="3.1" fill="#ad4a1e" stroke="none" stroke-width="1"/>
+<text x="244" y="157" font-size="17" fill="#ad4a1e" text-anchor="start" font-weight="700">Feed</text>
+<rect x="554" y="52" width="22" height="108" fill="#b4dbd6" stroke="#006d67" stroke-width="1.8" rx="0"/>
+<rect x="560" y="52" width="10" height="108" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<path d="M513.00 52.00L513.00 160.00" stroke="#405b6b" stroke-width="1.6" stroke-dasharray="none" fill="none"/>
+<polygon points="513,52 510.396,58.2 515.604,58.2" fill="#405b6b"/>
+<polygon points="513,160 510.396,153.8 515.604,153.8" fill="#405b6b"/>
+<path d="M508.00 52.00L550.00 52.00" stroke="#405b6b" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<path d="M508.00 160.00L552.00 160.00" stroke="#405b6b" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<text x="499" y="99" font-size="18" fill="#405b6b" text-anchor="end" font-weight="700">100.1</text>
+<text x="499" y="122" font-size="17" fill="#405b6b" text-anchor="end" font-weight="700">mm</text>
+<path d="M573.00 99.00L623.00 78.00L660.00 78.00" stroke="#006d67" stroke-width="1.6" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="573" cy="99" r="3.1" fill="#006d67" stroke="none" stroke-width="1"/>
+<text x="674" y="84" font-size="18" fill="#006d67" text-anchor="start" font-weight="700">10 mm outer diameter</text>
+<text x="674" y="109" font-size="17" fill="#405b6b" text-anchor="start" font-weight="400">Relative permittivity 2.1</text>
+<path d="M565.00 172.00L617.00 155.00L658.00 155.00" stroke="#405b6b" stroke-width="1.6" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="565" cy="172" r="3.1" fill="#405b6b" stroke="none" stroke-width="1"/>
+<text x="672" y="161" font-size="18" fill="#10293b" text-anchor="start" font-weight="700">26.1 mm exposed</text>
+</g>
+</svg>

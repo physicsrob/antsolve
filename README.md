@@ -162,11 +162,11 @@ You can also [load an existing NEC-2 file from Python](docs/backend.md) and work
 
 ## How close are the predictions to measurements?
 
-The [antenna validation report (PDF)](docs/Antsolve-antenna-accuracy.pdf) compares Antsolve, NEC-2 and OpenNEC against published measurements from 19 experiments. For each experiment, it describes the physical setup, how each simulator models it, and how closely the predictions agree with the measurements.
+The [antenna validation report](docs/antenna-validation.md) compares Antsolve, NEC-2 and OpenNEC against published measurements from 19 experiments. For each experiment, it describes the physical setup, how each simulator models it, and how closely the predictions agree with the measurements.
 
-For example, the National Bureau of Standards measured six Yagis at 400 MHz. All three simulators predict forward gain to within 0.3 dB on average. The [rear lobes](docs/yagi.md#rear-lobes-on-the-range) are more difficult to predict. For the four longest Yagis, Antsolve predicts the front-to-rear ratio to within 1.4 dB. For the shortest, it's off by nearly 7 dB.
+For example, the National Bureau of Standards [measured six Yagis at 400 MHz](docs/antenna-validation.md#1-yagi-arrays-at-400-mhz). All three simulators predict forward gain to within 0.3 dB on average. The [rear lobes](docs/yagi.md#rear-lobes-on-the-range) are more difficult to predict. For the four longest Yagis, Antsolve predicts the front-to-rear ratio to within 1.4 dB. For the shortest, it's off by nearly 7 dB.
 
-In [another experiment at Ohio State University](docs/accuracy.md#can-a-solid-dielectric-move-resonance), placing a block of dielectric material inside a loop antenna lowered its resonant frequency by 9.4%. Antsolve predicts a 9.6% reduction. Neither NEC-2 nor OpenNEC can include the block in the model.
+In [another experiment at Ohio State University](docs/antenna-validation.md#15-wire-loop-with-a-dielectric-block), placing a block of dielectric material inside a loop antenna lowered its resonant frequency by 9.4%. Antsolve predicts a 9.6% reduction. Neither NEC-2 nor OpenNEC can include the block in the model.
 
 The report also covers insulated wires, transmission lines, thick conductors, antennas mounted on metal enclosures and several other situations where the choice of physical model matters.
 
@@ -184,4 +184,4 @@ Antsolve is an independent project and is not affiliated with Lawrence Livermore
 
 ---
 
-[How the solver works](docs/how-it-works.md) · [Python API](docs/design.md) · [Command line](docs/cli.md) · [Examples](examples/README.md) · [Supported NEC-2 cards](docs/cards.md) · [Release notes](CHANGELOG.md)
+[Documentation](docs/README.md) · [How the solver works](docs/how-it-works.md) · [Python API](docs/design.md) · [Command line](docs/cli.md) · [Examples](examples/README.md) · [Supported NEC-2 cards](docs/cards.md) · [Release notes](CHANGELOG.md)

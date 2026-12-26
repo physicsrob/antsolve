@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="142" viewBox="0 0 920 142" role="img" aria-label="Left rod driven, right rod grounded. The folded pair also joins the tips. Use upward complex currents for the half-sum and half-difference.">
+<rect width="920" height="142" rx="14" fill="#f5f9fa"/>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<path d="M45.00 123.00L267.00 123.00" stroke="#405b6b" stroke-width="4" stroke-dasharray="none" fill="none"/>
+<text x="155" y="27" font-size="19" fill="#10293b" text-anchor="middle" font-weight="700">Open tips</text>
+<path d="M97.00 46.00L97.00 96.00" stroke="#10293b" stroke-width="6" stroke-dasharray="none" fill="none"/>
+<path d="M210.00 46.00L210.00 122.00" stroke="#10293b" stroke-width="6" stroke-dasharray="none" fill="none"/>
+<circle cx="97" cy="109" r="11" fill="#ad4a1e" stroke="#f5f9fa" stroke-width="1.2"/>
+<text x="117" y="115" font-size="18" fill="#ad4a1e" text-anchor="start" font-weight="700">1 V</text>
+<path d="M115.00 88.00L115.00 56.00" stroke="#006d67" stroke-width="3" stroke-dasharray="none" fill="none"/>
+<path d="M109.00 64.00L115.00 56.00L121.00 64.00" stroke="#006d67" stroke-width="3" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="127" y="79" font-size="18" fill="#006d67" text-anchor="start" font-weight="700">I1</text>
+<path d="M228.00 88.00L228.00 56.00" stroke="#006d67" stroke-width="3" stroke-dasharray="none" fill="none"/>
+<path d="M222.00 64.00L228.00 56.00L234.00 64.00" stroke="#006d67" stroke-width="3" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="240" y="79" font-size="18" fill="#006d67" text-anchor="start" font-weight="700">I2</text>
+<path d="M340.00 123.00L562.00 123.00" stroke="#405b6b" stroke-width="4" stroke-dasharray="none" fill="none"/>
+<text x="450" y="27" font-size="19" fill="#10293b" text-anchor="middle" font-weight="700">Folded pair</text>
+<path d="M392.00 46.00L392.00 96.00" stroke="#10293b" stroke-width="6" stroke-dasharray="none" fill="none"/>
+<path d="M505.00 46.00L505.00 122.00" stroke="#10293b" stroke-width="6" stroke-dasharray="none" fill="none"/>
+<circle cx="392" cy="109" r="11" fill="#ad4a1e" stroke="#f5f9fa" stroke-width="1.2"/>
+<text x="412" y="115" font-size="18" fill="#ad4a1e" text-anchor="start" font-weight="700">1 V</text>
+<path d="M389.00 46.00L508.00 46.00" stroke="#10293b" stroke-width="6" stroke-dasharray="none" fill="none"/>
+<path d="M410.00 88.00L410.00 56.00" stroke="#006d67" stroke-width="3" stroke-dasharray="none" fill="none"/>
+<path d="M404.00 64.00L410.00 56.00L416.00 64.00" stroke="#006d67" stroke-width="3" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="422" y="79" font-size="18" fill="#006d67" text-anchor="start" font-weight="700">I1</text>
+<path d="M523.00 88.00L523.00 56.00" stroke="#006d67" stroke-width="3" stroke-dasharray="none" fill="none"/>
+<path d="M517.00 64.00L523.00 56.00L529.00 64.00" stroke="#006d67" stroke-width="3" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="535" y="79" font-size="18" fill="#006d67" text-anchor="start" font-weight="700">I2</text>
+<path d="M595.00 20.00L595.00 120.00" stroke="#c5d7dd" stroke-width="2" stroke-dasharray="none" fill="none"/>
+<text x="626" y="38" font-size="19" fill="#10293b" text-anchor="start" font-weight="700">Both currents positive up</text>
+<text x="626" y="74" font-size="20" fill="#006d67" text-anchor="start" font-weight="600">Common     | I1 + I2 | / 2</text>
+<text x="626" y="108" font-size="20" fill="#006d67" text-anchor="start" font-weight="600">Differential  | I1 − I2 | / 2</text>
+</g>
+</svg>

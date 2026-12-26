@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="210" viewBox="0 0 920 210" role="img" aria-label="A horizontal dipole sits the same distance from the liquid in both models. In Antsolve a 2 mm wall touches the liquid. NEC-2 and OpenNEC fill this space with air.">
+<rect width="920" height="210" rx="14" fill="#f5f9fa"/>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<text x="232" y="30" font-size="20" fill="#10293b" text-anchor="middle" font-weight="700">Antsolve, 2 mm wall</text>
+<text x="690" y="30" font-size="20" fill="#10293b" text-anchor="middle" font-weight="700">NEC-2 / OpenNEC</text>
+<path d="M460.00 16.00L460.00 200.00" stroke="#c5d7dd" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<rect x="38" y="120" width="394" height="16" fill="#bfcdd4" stroke="none" stroke-width="1" rx="0"/>
+<rect x="38" y="136" width="394" height="58" fill="#cae8e5" stroke="none" stroke-width="1" rx="0"/>
+<path d="M38.00 120.00L432.00 120.00" stroke="#9fb0bb" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<path d="M48.00 136.00L422.00 136.00" stroke="#006d67" stroke-width="2" stroke-dasharray="none" fill="none"/>
+<path d="M109.00 128.00L75.00 102.00L50.00 102.00" stroke="#405b6b" stroke-width="1.6" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="109" cy="128" r="3.1" fill="#405b6b" stroke="none" stroke-width="1"/>
+<text x="86" y="107" font-size="17" fill="#405b6b" text-anchor="start" font-weight="700">2 mm wall</text>
+<text x="233" y="171" font-size="18" fill="#006d67" text-anchor="middle" font-weight="700">Liquid half-space</text>
+<rect x="486" y="136" width="411" height="58" fill="#cae8e5" stroke="none" stroke-width="1" rx="0"/>
+<path d="M486.00 136.00L897.00 136.00" stroke="#006d67" stroke-width="2" stroke-dasharray="none" fill="none"/>
+<text x="688" y="171" font-size="18" fill="#006d67" text-anchor="middle" font-weight="700">Uniform liquid half-space</text>
+<text x="673" y="109" font-size="17" fill="#405b6b" text-anchor="middle" font-weight="400">Air</text>
+<rect x="97" y="68" width="239" height="10" fill="#10293b" stroke="none" stroke-width="1" rx="5"/>
+<rect x="211" y="67" width="11" height="12" fill="#ad4a1e" stroke="none" stroke-width="1" rx="0"/>
+<text x="217" y="57" font-size="17" fill="#10293b" text-anchor="middle" font-weight="400">Dipole axis</text>
+<path d="M337.00 73.00L379.00 73.00" stroke="#405b6b" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<path d="M368.00 73.00L368.00 136.00" stroke="#405b6b" stroke-width="1.6" stroke-dasharray="none" fill="none"/>
+<polygon points="368,73 365.396,79.2 370.604,79.2" fill="#405b6b"/>
+<polygon points="368,136 365.396,129.8 370.604,129.8" fill="#405b6b"/>
+<text x="381" y="110" font-size="20" fill="#405b6b" text-anchor="start" font-weight="700">h</text>
+<rect x="555" y="68" width="239" height="10" fill="#10293b" stroke="none" stroke-width="1" rx="5"/>
+<rect x="669" y="67" width="11" height="12" fill="#ad4a1e" stroke="none" stroke-width="1" rx="0"/>
+<text x="675" y="57" font-size="17" fill="#10293b" text-anchor="middle" font-weight="400">Dipole axis</text>
+<path d="M795.00 73.00L837.00 73.00" stroke="#405b6b" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<path d="M826.00 73.00L826.00 136.00" stroke="#405b6b" stroke-width="1.6" stroke-dasharray="none" fill="none"/>
+<polygon points="826,73 823.396,79.2 828.604,79.2" fill="#405b6b"/>
+<polygon points="826,136 823.396,129.8 828.604,129.8" fill="#405b6b"/>
+<text x="839" y="110" font-size="20" fill="#405b6b" text-anchor="start" font-weight="700">h</text>
+</g>
+</svg>

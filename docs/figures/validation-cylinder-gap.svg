@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="282" viewBox="0 0 920 282" role="img" aria-label="The coax shield meets the metal screen. The center pin passes through the screen opening and touches the underside of the cylinder. The rest of the bottom plate sits 13.9 mm above the screen.">
+<rect width="920" height="282" rx="14" fill="#f5f9fa"/>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<text x="176" y="30" font-size="21" fill="#10293b" text-anchor="middle" font-weight="700">Side view</text>
+<text x="643" y="30" font-size="21" fill="#10293b" text-anchor="middle" font-weight="700">Feed detail in cross section</text>
+<path d="M371.00 18.00L371.00 267.00" stroke="#c5d7dd" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<rect x="140" y="75" width="72" height="128" fill="#d5e3e8" stroke="#10293b" stroke-width="2.4" rx="0"/>
+<rect x="139" y="199" width="74" height="6" fill="#006d67" stroke="none" stroke-width="1" rx="0"/>
+<path d="M140.00 68.00L140.00 44.00" stroke="#405b6b" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<path d="M212.00 68.00L212.00 44.00" stroke="#405b6b" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<path d="M140.00 57.00L212.00 57.00" stroke="#405b6b" stroke-width="1.6" stroke-dasharray="none" fill="none"/>
+<polygon points="140,57 146.2,59.604 146.2,54.396" fill="#405b6b"/>
+<polygon points="212,57 205.8,59.604 205.8,54.396" fill="#405b6b"/>
+<text x="228" y="63" font-size="18" fill="#10293b" text-anchor="start" font-weight="700">286 mm</text>
+<path d="M130.00 75.00L67.00 75.00" stroke="#405b6b" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<path d="M78.00 75.00L78.00 221.00" stroke="#405b6b" stroke-width="1.6" stroke-dasharray="none" fill="none"/>
+<polygon points="78,75 75.396,81.2 80.604,81.2" fill="#405b6b"/>
+<polygon points="78,221 75.396,214.8 80.604,214.8" fill="#405b6b"/>
+<text x="63" y="133" font-size="17" fill="#405b6b" text-anchor="end" font-weight="700">Top</text>
+<text x="63" y="154" font-size="17" fill="#405b6b" text-anchor="end" font-weight="700">height</text>
+<text x="227" y="134" font-size="18" fill="#10293b" text-anchor="start" font-weight="700">Metal</text>
+<text x="227" y="156" font-size="18" fill="#10293b" text-anchor="start" font-weight="700">cylinder</text>
+<rect x="20" y="221" width="150" height="6" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<rect x="182" y="221" width="167" height="6" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<rect x="174" y="205" width="4" height="64" fill="#ad4a1e" stroke="none" stroke-width="1" rx="0"/>
+<rect x="166" y="221" width="4" height="48" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<rect x="182" y="221" width="4" height="48" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<text x="25" y="249" font-size="17" fill="#10293b" text-anchor="start" font-weight="700">Metal screen</text>
+<text x="206" y="265" font-size="17" fill="#405b6b" text-anchor="start" font-weight="700">Coaxial line</text>
+<path d="M184.00 252.00L197.00 252.00L201.00 258.00" stroke="#405b6b" stroke-width="1.6" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="184" cy="252" r="3.1" fill="#405b6b" stroke="none" stroke-width="1"/>
+<rect x="124" y="188" width="104" height="51" rx="5" fill="none" stroke="#ad4a1e" stroke-width="2" stroke-dasharray="6 4"/>
+<path d="M230.00 196.00L292.00 196.00L292.00 182.00L389.00 182.00" stroke="#ad4a1e" stroke-width="1.9" stroke-dasharray="6 5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="397,182 387,177 387,187" fill="#ad4a1e"/>
+<rect x="437" y="54" width="11" height="42" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<rect x="821" y="54" width="11" height="42" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<rect x="437" y="93" width="395" height="12" fill="#006d67" stroke="none" stroke-width="1" rx="0"/>
+<text x="632" y="76" font-size="19" fill="#006d67" text-anchor="middle" font-weight="700">Bottom plate of cylinder</text>
+<rect x="400" y="171" width="212" height="10" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<rect x="657" y="171" width="233" height="10" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<rect x="604" y="174" width="8" height="84" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<rect x="657" y="174" width="8" height="84" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<rect x="628" y="105" width="13" height="153" fill="#ad4a1e" stroke="none" stroke-width="1" rx="0"/>
+<path d="M833.00 105.00L872.00 105.00" stroke="#405b6b" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<path d="M861.00 105.00L861.00 171.00" stroke="#405b6b" stroke-width="1.6" stroke-dasharray="none" fill="none"/>
+<polygon points="861,105 858.06,112.0 863.94,112.0" fill="#405b6b"/>
+<polygon points="861,171 858.06,164.0 863.94,164.0" fill="#405b6b"/>
+<text x="849" y="134" font-size="18" fill="#10293b" text-anchor="end" font-weight="700">13.9 mm</text>
+<text x="849" y="155" font-size="17" fill="#405b6b" text-anchor="end" font-weight="400">air gap</text>
+<path d="M635.00 132.00L560.00 132.00L544.00 143.00" stroke="#ad4a1e" stroke-width="1.6" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="635" cy="132" r="3.1" fill="#ad4a1e" stroke="none" stroke-width="1"/>
+<text x="537" y="149" font-size="18" fill="#ad4a1e" text-anchor="end" font-weight="700">Pin Ø 6.35 mm</text>
+<text x="419" y="204" font-size="18" fill="#10293b" text-anchor="start" font-weight="700">Metal screen</text>
+<path d="M491.00 176.00L491.00 188.00" stroke="#405b6b" stroke-width="1.6" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="491" cy="176" r="3.1" fill="#405b6b" stroke="none" stroke-width="1"/>
+<path d="M661.00 218.00L710.00 218.00" stroke="#10293b" stroke-width="1.6" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="661" cy="218" r="3.1" fill="#10293b" stroke="none" stroke-width="1"/>
+<text x="721" y="224" font-size="18" fill="#10293b" text-anchor="start" font-weight="700">Coax shield</text>
+<path d="M635.00 243.00L557.00 243.00" stroke="#ad4a1e" stroke-width="1.6" stroke-dasharray="none" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="635" cy="243" r="3.1" fill="#ad4a1e" stroke="none" stroke-width="1"/>
+<text x="545" y="249" font-size="18" fill="#ad4a1e" text-anchor="end" font-weight="700">Center conductor</text>
+</g>
+</svg>

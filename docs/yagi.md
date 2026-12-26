@@ -169,7 +169,8 @@ length from the table, Antsolve predicts 2.24 dB more forward gain
 and **0.77 dB less** front-to-back rejection. Using 0.442λ from the
 chart gives 1.55 dB more gain and **5.10 dB more** rejection.
 [Which length was built](accuracy.md#the-biggest-remaining-limitations)
-remains unknown.
+remains unknown. See the [gain and beamwidth measurements](antenna-validation.md#1-yagi-arrays-at-400-mhz)
+for the NBS arrays.
 
 The optimization above targets the strongest lobe anywhere in the rear
 half of the horizontal cut. Our elements are vertical, so that cut is

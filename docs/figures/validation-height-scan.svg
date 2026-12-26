@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="238" viewBox="0 0 920 238" role="img" aria-label="The transmitter stays at two meters. The receiver scans vertically at each of three horizontal distances. The drawing shows horizontal polarization.">
+<rect width="920" height="238" rx="14" fill="#f5f9fa"/>
+<g font-family="Liberation Sans, Arial, sans-serif">
+<text x="475" y="31" font-size="19" fill="#10293b" text-anchor="middle" font-weight="700">Separation  3, 10 or 30 m</text>
+<path d="M214.00 45.00L720.00 45.00" stroke="#405b6b" stroke-width="1.6" stroke-dasharray="none" fill="none"/>
+<polygon points="214,45 222.0,48.36 222.0,41.64" fill="#405b6b"/>
+<polygon points="720,45 712.0,48.36 712.0,41.64" fill="#405b6b"/>
+<path d="M211.00 54.00L211.00 164.00" stroke="#c5d7dd" stroke-width="1.7" stroke-dasharray="6 5" fill="none"/>
+<path d="M722.00 54.00L722.00 164.00" stroke="#c5d7dd" stroke-width="1.7" stroke-dasharray="6 5" fill="none"/>
+<rect x="35" y="194" width="851" height="8" fill="#10293b" stroke="none" stroke-width="1" rx="0"/>
+<text x="458" y="225" font-size="18" fill="#405b6b" text-anchor="middle" font-weight="700">Conducting plane</text>
+<rect x="139" y="123" width="144" height="7" fill="#10293b" stroke="none" stroke-width="1" rx="3"/>
+<rect x="204" y="119" width="14" height="15" fill="#ad4a1e" stroke="none" stroke-width="1" rx="0"/>
+<text x="211" y="102" font-size="18" fill="#10293b" text-anchor="middle" font-weight="700">Transmitter</text>
+<text x="105" y="168" font-size="18" fill="#405b6b" text-anchor="end" font-weight="700">2 m</text>
+<path d="M116.00 127.00L116.00 194.00" stroke="#405b6b" stroke-width="1.6" stroke-dasharray="none" fill="none"/>
+<polygon points="116,127 113.396,133.2 118.604,133.2" fill="#405b6b"/>
+<polygon points="116,194 113.396,187.8 118.604,187.8" fill="#405b6b"/>
+<path d="M113.00 127.00L136.00 127.00" stroke="#405b6b" stroke-width="1.4" stroke-dasharray="none" fill="none"/>
+<path d="M654.00 72.00L790.00 72.00" stroke="#87b8b2" stroke-width="3" stroke-dasharray="6 5" fill="none"/>
+<circle cx="722" cy="72" r="6" fill="#87b8b2" stroke="none" stroke-width="1"/>
+<path d="M654.00 112.00L790.00 112.00" stroke="#006d67" stroke-width="6" stroke-dasharray="none" fill="none"/>
+<circle cx="722" cy="112" r="6" fill="#006d67" stroke="none" stroke-width="1"/>
+<path d="M654.00 161.00L790.00 161.00" stroke="#87b8b2" stroke-width="3" stroke-dasharray="6 5" fill="none"/>
+<circle cx="722" cy="161" r="6" fill="#87b8b2" stroke="none" stroke-width="1"/>
+<text x="623" y="78" font-size="18" fill="#006d67" text-anchor="end" font-weight="700">Receiver</text>
+<text x="623" y="101" font-size="18" fill="#006d67" text-anchor="end" font-weight="700">height scan</text>
+<path d="M808.00 72.00L808.00 161.00" stroke="#006d67" stroke-width="1.6" stroke-dasharray="none" fill="none"/>
+<polygon points="808,72 804.64,80.0 811.36,80.0" fill="#006d67"/>
+<polygon points="808,161 804.64,153.0 811.36,153.0" fill="#006d67"/>
+<text x="820" y="102" font-size="17" fill="#10293b" text-anchor="start" font-weight="700">1–4 m</text>
+<text x="820" y="126" font-size="17" fill="#10293b" text-anchor="start" font-weight="700">or 2–6 m</text>
+<path d="M211.00 131.00L457.00 193.00L722.00 116.00" stroke="#93a6b2" stroke-width="1.9" stroke-dasharray="7 7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M211.00 124.00L722.00 109.00" stroke="#93a6b2" stroke-width="1.9" stroke-dasharray="7 7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="405" y="101" font-size="16" fill="#405b6b" text-anchor="middle" font-weight="400">Direct path</text>
+<text x="450" y="164" font-size="16" fill="#405b6b" text-anchor="middle" font-weight="400">Reflected path</text>
+</g>
+</svg>
