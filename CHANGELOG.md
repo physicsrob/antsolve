@@ -1,8 +1,24 @@
 # Release notes
 
-## 0.5.0rc1 (unreleased)
+## 0.5.0rc2 (unreleased)
 
-This release candidate is being evaluated. It has not been released.
+Both candidates remain unpublished. NEC-2 compatibility mode is unchanged.
+
+### Changes since 0.5.0rc1
+
+* For a round wire with a dielectric jacket clear of perfect ground,
+  the surface solver now includes image charges when computing the
+  jacket’s effect on feed current and loss. This correction does not
+  apply over lossy or layered ground.
+* [Power checks](docs/diagnostics.md) now sample more directions by
+  default for electrically large wires and free-space assemblies.
+  This reduces apparent power errors from missed lobes. Set `orders`
+  explicitly to keep the same grids when comparing derivatives.
+* For surface assemblies over ground, `PowerBalance.heat_orders` reports
+  the integration orders for dielectric heat when they differ from
+  those used for the fields.
+
+### Introduced in 0.5.0rc1
 
 * The default Python `solve` accepts a mesh that marks named wires as
   round surfaces with `mesh_for(..., round_orders=...)` and lossy solids

@@ -1,21 +1,13 @@
 # Antsolve
 
-Antsolve is a free, open-source successor to NEC-2 that can **work
-backwards from a design goal to a cut list**.
-
-Run a NEC-2 deck from your antenna editor or describe the antenna in
-Python. Both use the [default solver](docs/solver-interface.md). In a
-Python wire design, one PyTorch backward pass gives the sensitivity of
-your goal to all the dimensions you vary. Use **compatibility mode**
-for the historical NEC-2 calculation and report.
-
-[Install](#install-and-run-the-optimizer) · [Run a deck](#run-an-existing-model) · [Model an installation](#model-an-installation) · [Compare with measurements](docs/Antsolve-antenna-accuracy.pdf)
+Antsolve is a free, open-source antenna simulator that can **work backwards from a design goal to a cut list**.
+In [Python](#redesign-the-yagi-in-python), PyTorch gradients guide each adjustment. The same [default solver](docs/solver-interface.md) also lets you [run an existing NEC-2 deck](#run-an-existing-model) on your CPU.
 
 ## Suppress the rear lobes of a 14-element Yagi
 
-[DK7ZB’s 70 cm Yagi](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm) already has a **1.07:1 SWR at 435 MHz** in our free-space model. Can we improve rear rejection across 430–440 MHz on the same 3 m boom?
+**Antsolve predicts 9.2 dB better rear rejection for a 70 cm Yagi redesigned in Python. Independent [Fortran NEC-2 simulations](docs/validation.md#a-complete-report-comparison) predict a 6.9 dB improvement.**
 
-PyTorch adjusted 14 lengths and 12 positions to suppress the strongest lobe anywhere in the rear half of the horizontal pattern. The optimizer saw just three frequencies, 430, 435 and 440 MHz.
+We started with [Martin Steyer’s published 14-element Yagi (DK7ZB)](https://dk7zb.darc.de/PVC-Yagis/14-Ele-70cm.htm). A deep null straight back can hide a strong lobe off to one side. We compared forward gain at 0° with the strongest response sampled from 90° through 270° in the horizontal plane.
 
 <p>
 <picture>
@@ -24,26 +16,30 @@ PyTorch adjusted 14 lengths and 12 positions to suppress the strongest lobe anyw
 </picture>
 </p>
 
-We rounded the [cut list](docs/yagi.md#cut-list) to whole millimetres, changed the mesh and checked 41 frequencies. Antsolve predicts a minimum front-to-rear ratio of **29.0 dB**, up from **19.7 dB**. Independent runs in **Fortran NEC-2** put the improvement at **18.9 to 25.8 dB**. Both predict at least 16.2 dBi of forward realized gain and less than 1.45:1 SWR for the redesign.
+PyTorch adjusted 14 lengths and 12 positions on the same 3 m boom using only **430, 435 and 440 MHz**. We rounded the [cut list](docs/yagi.md#cut-list) to whole millimetres and checked both designs on a finer mesh at **41 frequencies across 430–440 MHz**.
 
-**How much did gradients help?** We timed two searches to 25 dB with the same gain and SWR limits. PyTorch’s L-BFGS took **12 trials in 23.5 seconds**. Derivative-free COBYQA took **206 trials in 126.9 seconds**. [Compare five runs on one CPU core](docs/yagi.md#what-gradients-bought-us).
+- **Antsolve** predicts a rise in minimum front-to-rear ratio from **19.73 to 28.96 dB**.
+- **Fortran NEC-2** predicts a rise from **18.93 to 25.79 dB** using the same [original](examples/yagi-dk7zb.nec) and [redesigned](examples/yagi-default.nec) decks.
 
-Gradients also tell you where to spend time in the workshop. On a
-[related 14-element design](docs/tolerances.md), they singled out the
-first two directors. Tightening just those cuts from ±1 to ±0.5 mm
-gave a predicted **50%** reduction in SWR variance. Fortran simulations
-of 256 builds gave **49%**.
+Both predict at least 16.2 dBi of forward realized gain and SWR below 1.45:1 for the redesign. These free-space models omit the boom, mast and feed line. We haven’t measured the redesign.
 
 ## Install and run the optimizer
 
-From the source directory with Python 3.10 or newer, run
+On GitHub, choose **Code → Download ZIP**. Unzip it and open a terminal in the folder containing `pyproject.toml` and `examples/`. You’ll need Python 3.10 or newer. These wire examples need no compiler or external NEC executable.
 
 ```sh
+python3 -m venv .venv
+. .venv/bin/activate
 python -m pip install .
-python examples/yagi_rejection.py
 ```
 
-The [example](examples/yagi_rejection.py) places a voltage source across the 12 mm gap. To see which rods matter most for forward gain, differentiate the starting design with respect to all 14 lengths.
+On Windows, replace the first two lines with `py -m venv .venv` and `.venv\Scripts\activate`.
+
+Run `antsolve examples/vertical.nec -o vertical.out`. The `-o` option requires hard links. Omit `-o vertical.out` to print the report in the terminal. Look under **ANTENNA INPUT PARAMETERS** for **37.4 + j5.2 Ω** at 146 MHz. This [quarter-wave vertical](docs/worked-examples.md) touches perfect ground. The Python design API requires wires to clear the plane.
+
+### Redesign the Yagi in Python
+
+Start `python` in the same directory and paste this example. One PyTorch backward pass tells you how the original Yagi’s mean forward gain changes per millimetre for each of the 14 rods.
 
 ```python
 from antsolve.design import solve
@@ -57,85 +53,62 @@ gain = antenna.gain(azimuth_deg=0, elevation_deg=0)
 print(lengths.grad)  # Mean forward gain in dBi, differentiated per millimetre.
 ```
 
-`gain` uses the power accepted by the antenna. The optimizer also
-accounts for mismatch to 50 Ω when it checks [realized gain](docs/yagi.md).
+This gain uses accepted power. The optimizer includes mismatch to 50 Ω in [realized gain](docs/yagi.md).
+
+Type `exit()` to return to your terminal. Run the full search and allow a few minutes for the cut list and 41-frequency check.
+
+```sh
+python examples/yagi_rejection.py
+```
+
+```text
+Design       Min front/rear    Min realized gain    Max SWR (50 ohms)
+DK7ZB             19.73 dB            16.11 dBi          1.72:1
+Redesign          28.96 dB            16.28 dBi          1.39:1
+```
+
+To adapt the [script](examples/yagi_rejection.py), edit `POSITION_MM` and `LENGTH_MM`. For a different band, edit only `TARGET_MHZ`. The final check uses 41 evenly spaced frequencies from the lowest to the highest target.
+
+### How much did gradients help?
+
+We timed each search until a trial reached at least 25 dB rear rejection, at least 16 dBi forward realized gain and at most 1.5:1 SWR at all three design frequencies.
+
+- **L-BFGS with gradients** took **12 trials in 23.5 seconds**.
+- **Derivative-free COBYQA** took **206 trials in 126.9 seconds**.
+
+These [medians from five runs on one CPU core](docs/yagi.md#what-gradients-bought-us) come from [yagi_default.json](examples/data/yagi_default.json). The optimizer smooths the worst rear response and penalizes gain below 16.45 dBi and SWR above 1.28:1. The table above gives the sampled extremes from the separate 41-frequency check.
+
+On a [separate Yagi design](docs/tolerances.md), gradients predicted that tightening the first two director cuts from ±1 to ±0.5 mm would reduce summed SWR variance across three frequencies by **50%**. Fortran simulations of 256 builds gave **49%**.
 
 ## Run an existing model
 
-Export a [plain NEC-2 file](docs/cli.md#use-a-model-from-an-antenna-editor) from your GUI, or try the [redesign](examples/yagi-default.nec).
+After [installation](#install-and-run-the-optimizer), export a [plain NEC-2 deck](docs/cli.md#use-a-model-from-an-antenna-editor) from your editor or run the redesign from the source directory.
 
 ```sh
 cd examples
 antsolve yagi-default.nec -o yagi.out
 ```
 
-For a second listing with NEC-2, run
-`antsolve --compat yagi-default.nec -o yagi-nec2.out`.
-On the original Yagi and the redesign, compatibility mode matched [all 29,602 pattern rows and 82
-feed rows](docs/validation.md#a-complete-report-comparison) from Fortran
-NEC2DX. It passed [104 of 105 and 80 of 82 programs](docs/qualification.md)
-in two public development sets.
+For the historical NEC-2 calculation and report, keep the original segmentation and run `antsolve --compat yagi-default.nec -o yagi-nec2.out`.
 
-For a smaller first calculation, try the [quarter-wave vertical and
-Python dipole](docs/worked-examples.md). The [deck API](docs/backend.md)
-returns unrounded currents, fields and file contents.
+Compatibility mode matched [all 29,602 pattern rows and 82 feed rows](docs/validation.md#a-complete-report-comparison) from Fortran NEC2DX across both Yagis. It passed [104 of 105 and 80 of 82 programs](docs/qualification.md) in two public development sets. The [Python deck API](docs/backend.md) returns unrounded currents and fields.
 
 ## Model an installation
 
-Which side of the feedpoint should take the mast? On a
-[three-element beam](docs/installations.md#a-three-element-yagi-on-a-mast),
-the answer flips when another 100 mm of mast sticks above the boom.
-[Choose the cuts with the supports in place](docs/installed-yagi.md)
-and check them against construction errors.
-The [trimming example](examples/trim_installed.py) searches with wire
-rods beside a round boom and mast, then repeats the check on the same
-drawing with every conductor meshed as a round surface.
+At 440 MHz, adding a mast to the [14-rod Yagi redesign](docs/yagi.md#rear-rejection-with-an-offset-mast) raises predicted SWR on 50 Ω only from 1.13 to 1.20, yet rear rejection drops by **7.4 dB**. [Optimize with the supports in place](docs/installed-yagi.md). Under a [metal roof](docs/roof-coax.md), rerouting the same coax changes predicted gain toward one station by **1.61 dB**.
 
-You can also [route ladder line past a pipe](docs/installations.md#ladder-line-beside-a-pipe)
-or [bend a coax shield under a metal roof](docs/roof-coax.md).
-In the roof example, two equal lengths of coax give a **1.61 dB**
-difference in predicted gain toward the same station.
+These [surface models](docs/assemblies.md) require a C++17 compiler on Linux or macOS and don’t run on native Windows.
 
-## Why change the solver?
+## How reliable are the predictions?
 
-Double the segment count on a [doublet fed with ladder line](examples/README.md#routed-doublet).
-The predicted impedance moves **41 Ω with NEC-2** and **0.09 Ω with
-Antsolve**. On a lossless doublet, NEC-2 can report 100% efficiency
-while its own pattern radiates 1.62 watts per watt accepted.
+**Segmentation.** Doubling the segment count on a [ladder-line doublet](examples/README.md#routed-doublet) shifts predicted impedance by 41 Ω with NEC-2 and 0.09 Ω with Antsolve. [How the solver works](docs/how-it-works.md) explains how Antsolve resolves current near bends and wire ends.
 
-Antsolve integrates the field equation along the wire and resolves
-current near bends and open ends. [How the solver works](docs/how-it-works.md)
-follows the doublet from the feed to the far field. You can
-[check the power yourself](docs/diagnostics.md#integrate-a-deck-pattern)
-or [add insulation and a nearby wall](docs/insulated-doublet.md).
+**Measurements.** Across six NBS Yagis, NEC-2, OpenNEC and Antsolve all came within 0.3 dB of measured forward gain on average. OpenNEC came closest on an insulated dipole. Antsolve cut mean admittance error by about two thirds on a monopole on a metal box. See [all 19 experiments (PDF)](docs/Antsolve-antenna-accuracy.pdf) and [limits](docs/accuracy.md).
 
-## How close are the predictions to measurements?
+## Status and license
 
-Across six NBS Yagis, NEC-2, OpenNEC and Antsolve all came within
-0.3 dB of measured forward gain on average. OpenNEC came closest on
-an insulated dipole. Antsolve cut the mean admittance error by about
-two thirds for a monopole on a metal box.
+Release candidate **0.5.0rc2** is still under evaluation and hasn’t been released. Check [card coverage](docs/cards.md) and [numerical warnings](docs/diagnostics.md#where-to-check-a-result) before relying on a result.
 
-[Read the antenna validation report (PDF, 27 pages)](docs/Antsolve-antenna-accuracy.pdf)
-for the setup, models and measurements from all 19 experiments, or
-browse the [comparison and limits](docs/accuracy.md).
-
-## Status and limits
-
-This checkout is **0.5.0rc1**, a release candidate under evaluation.
-It has not been released. **0.4.0rc1** is the previous release candidate.
-Antsolve runs locally on the CPU.
-The [three-dimensional surface models](docs/assemblies.md)
-need a C++17 compiler. Check [card coverage](docs/cards.md) before
-importing a deck and [numerical warnings](docs/diagnostics.md#where-to-check-a-result)
-before relying on a result.
-
-## License and credit
-
-Antsolve’s code is available under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Third-party antenna designs and measurement data retain their own terms.
-
-If you build an application with Antsolve, we’d appreciate a credit in your documentation or About screen. If you publish simulation results, please [cite the version you used](CITATION.cff). Both are voluntary.
-
-Antsolve is not affiliated with Lawrence Livermore National Laboratory (LLNL).
+Antsolve’s code is available under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution. Third-party antenna designs and measurement data retain their own terms. Application credits and [version citations](CITATION.cff) are welcome and voluntary. Antsolve is not affiliated with Lawrence Livermore National Laboratory (LLNL).
 
 [Python guide](docs/design.md) · [Command line](docs/cli.md) · [Examples](examples/README.md) · [Validation](docs/validation.md) · [Release notes](CHANGELOG.md)
