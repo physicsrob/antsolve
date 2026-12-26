@@ -65,7 +65,7 @@ If you're trying to suppress interference from a particular station, though, it 
 
 ## Install and run the optimizer
 
-Antsolve requires Python 3.10 or newer. You can run the Yagi optimization on Linux, macOS or Windows without installing a compiler or a separate copy of NEC-2.
+Antsolve requires Python 3.10 or newer. You can run both wire and [surface models](docs/assemblies.md) without installing a C++ compiler or a separate copy of NEC-2.
 
 To try it yourself, [download the source](https://github.com/physicsrob/antsolve/archive/refs/heads/main.zip) or clone the repository.
 
@@ -74,7 +74,7 @@ git clone https://github.com/physicsrob/antsolve.git
 cd antsolve
 ```
 
-Install Antsolve in a virtual environment.
+On Linux or macOS, install Antsolve in a virtual environment. Pip installs NumPy, PyTorch and Numba along with it.
 
 ```sh
 python3 -m venv .venv
@@ -100,7 +100,7 @@ Redesign          28.96 dB            16.28 dBi          1.39:1
 
 If you're primarily interested in one end of the band, try changing the three frequencies in `TARGET_MHZ` near the top of [the script](examples/yagi_rejection.py) and see how the design changes.
 
-The [mast simulation](docs/yagi.md#rear-rejection-with-an-offset-mast) and other [surface models](docs/assemblies.md) use Numba to compile CPU routines on first use.
+The optimizer models the Yagi elements as wires. If you try the [example with the metal mast](docs/yagi.md#rear-rejection-with-an-offset-mast), the first run can take longer while Numba compiles the surface calculations for your CPU. Later runs normally reuse the compiled code.
 
 ### Which element lengths matter most for forward gain?
 
