@@ -2,14 +2,17 @@
 
 from dataclasses import replace
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import torch
 
-from antsolve import parse_program
+from antsolve import DefaultSolver, parse_program
 from antsolve.design import Point, Soil, Voltage, mesh_for, solve, wire
 from antsolve.kernels import Plan, somnec
 from antsolve.solvers.integrals import assembly, soil, windows
+from antsolve.solvers.kernels import _wire_plan
+from antsolve.solvers.problem import Conditions, Sampling, Wires
 from tests.test_solver_spectrum import direct
 
 SKEW = """CE
@@ -66,6 +69,98 @@ class SoilGradients(unittest.TestCase):
             slopes = [abs((evaluate(sign * h).item() - straight.item()) / h) for h in (1e-5, 1e-6)]
             self.assertLess(slopes[1], 0.01)
             self.assertLess(slopes[1], 0.2 * slopes[0])
+
+    def test_fixed_rod_is_not_replayed_and_gradients_match_the_full_replay(self):
+        def layout(gap, radius, lift=0.0):
+            # Only the radius of the left arm varies. Moving the terminal
+            # that the right arm shares with the voltage span changes both.
+            z = 0.05 + lift
+            a, b = Point(-0.01, 0, z), Point(gap, 0, z)
+            return {
+                "left": wire(Point(-0.25, 0, z), a, radius=radius),
+                "right": wire(b, Point(0.25, 0, z), radius=0.001),
+                "rod": wire(Point(-0.2, 0.06, z), Point(0.2, 0.06, z), radius=0.001),
+            }, Voltage(a, b, radius=0.001)
+
+        # Open ends are refined internally, giving more than 512 pairs that
+        # touch a live interval. All of them are low enough for the table.
+        mesh = mesh_for(*layout(0.01, 0.001), counts={"left": (3,), "right": (3,), "rod": (4,)})
+
+        def derivatives(lift):
+            gap = torch.tensor(0.01, dtype=torch.float64, requires_grad=True)
+            radius = torch.tensor(0.001, dtype=torch.float64, requires_grad=True)
+            rows, rod = [], []
+
+            def replay(recompute, value, *coordinates):
+                rows.append(len(value))
+                return original(recompute, value, *coordinates)
+
+            def wire_map(plan, g, trial, **options):
+                # Only the rod lies off the plane y = 0.
+                rod.append((g.center[:, 1] > 0).sum().item())
+                return mapped(plan, g, trial, **options)
+
+            original, mapped = assembly.replay, assembly.wire_map
+            with (
+                patch.object(assembly, "replay", replay),
+                patch.object(assembly, "wire_map", wire_map),
+            ):
+                z = DefaultSolver().solve(
+                    *layout(gap, radius, lift),
+                    mesh=mesh,
+                    frequency_hz=300e6,
+                    ground=Soil(13, 0.005),
+                    ground_model="sommerfeld",
+                ).impedance_ohm
+            slopes = [
+                torch.stack(torch.autograd.grad(part, (gap, radius), retain_graph=True))
+                for part in (z.real, z.imag)
+            ]
+            return z.detach(), torch.stack(slopes), sum(rows), rod[0]
+
+        value, slopes, replayed, rod = derivatives(0.0)
+        # A live height of zero on every point leaves no fixed interval, so
+        # the same values and derivatives come from replaying every pair.
+        zero = torch.zeros((), dtype=torch.float64, requires_grad=True)
+        control, expected, everything, _ = derivatives(zero)
+        self.assertGreater(everything, 512)
+        # Exactly the pairs of two rod intervals are fixed.
+        self.assertGreater(rod, 0)
+        self.assertEqual(replayed, everything - rod**2)
+        torch.testing.assert_close(value, control, rtol=1e-12, atol=0)
+        self.assertGreater(expected.abs().min(), 0)
+        torch.testing.assert_close(slopes, expected, rtol=1e-8, atol=1e-8)
+
+    def test_function_transforms_keep_every_interval_live(self):
+        # Inside nested transforms a coordinate reports only the innermost
+        # level. A rod that the outer level moves looks fixed there, and
+        # freezing it would drop the mixed derivative.
+        ground = (13.0, 0.005)
+        conditions = Conditions(ground=ground, sommerfeld_table=somnec.generate(*ground, 300))
+        sampling = Sampling.from_counts((3, 3), 1)
+        up = torch.tensor([0.0, 0.0, 1.0], dtype=torch.float64)
+
+        def mask(dipole, rod):
+            ends = [(x, y, z) for y, z in ((0.0, dipole), (0.06, rod)) for x in (-0.2, 0.2)]
+            points = tuple(up.new_tensor([x, y, 0.0]) + z * up for x, y, z in ends)
+            radius = up.new_tensor(0.001)
+            wires = Wires(points, ((0, 1), (2, 3)), (radius, radius))
+            return _wire_plan(wires, sampling, 300e6, conditions, integrated=True)[2]
+
+        # Ordinary reverse mode on the dipole alone does leave the rod fixed.
+        dipole, rod = up.new_tensor([0.09, 0.05])
+        live = mask(dipole.clone().requires_grad_(), rod)
+        self.assertTrue(live.any())
+        self.assertFalse(live.all())
+        seen = []
+
+        def loss(dipole, rod):
+            seen.append(mask(dipole, rod))
+            return dipole * rod
+
+        mixed = torch.func.grad(torch.func.grad(loss, 0), 1)(dipole, rod)
+        self.assertEqual(mixed.item(), 1.0)
+        self.assertEqual(seen, [None])
 
     def test_skew_image_and_yaw_derivative_against_independent_spectrum(self):
         model = parse_program(SKEW).executions[0].model

@@ -73,23 +73,34 @@ def _soil_values(evaluate, image, *, share, batch=512):
     return blocks[restore] if share else blocks
 
 
-def _soil_tiles(evaluate, image):
-    """Share values only. Translated pairs can still move independently."""
+def _soil_tiles(evaluate, image, live=None):
+    """Share values only. Translated pairs can still move independently.
+
+    Rows outside the optional live mask keep their value as a constant.
+    """
     frozen = Pair(*(x.detach() for x in image))
     values = _soil_values(evaluate, frozen, share=True)
+    rows = None if live is None or live.all() else live.nonzero().flatten()
+    if rows is not None and not len(rows):
+        return values
+    # Gather the live rows once, then split every tensor once. Each split is
+    # a single graph node, so backward concatenates the tile adjoints instead
+    # of adding one full-length buffer per tile.
+    kept, part = (values, image) if rows is None else (values[rows], image.select(rows))
 
-    def tile(rows):
-        j = image.j[rows]
-
+    def tile(value, *coordinates, j):
         def recompute(*coordinates):
             return evaluate(Pair(*coordinates, j))
 
-        return replay(recompute, values[rows], *image.select(rows)[:-1])
+        return replay(recompute, value, *coordinates)
 
-    return torch.cat([tile(slice(i, i + 128)) for i in range(0, len(values), 128)])
+    chunks = zip(*(x.split(128) for x in (kept, *part)), strict=True)
+    tiles = torch.cat([tile(*chunk[:-1], j=chunk[-1]) for chunk in chunks])
+    # Restore the original row order around the constant rows.
+    return tiles if rows is None else values.index_copy(0, rows, tiles)
 
 
-def _ground(plan, g, order, subset=None, *, paired=True):
+def _ground(plan, g, order, subset=None, *, paired=True, active_intervals=None):
     n = plan.n
     ids = torch.arange(n * n, device=g.center.device) if subset is None else subset
     if plan.sommerfeld is None:
@@ -109,7 +120,11 @@ def _ground(plan, g, order, subset=None, *, paired=True):
     table = plan.sommerfeld.table
     fixed = table is None or not any(q.requires_grad for q in table.regions)
     if len(ids) > 512 and active and torch.is_grad_enabled() and fixed and not forward:
-        blocks = _soil_tiles(evaluate, image)
+        live = None
+        if active_intervals is not None:
+            # A pair is fixed only when neither of its intervals can move.
+            live = active_intervals[ids // n] | active_intervals[ids % n]
+        blocks = _soil_tiles(evaluate, image, live)
     else:
         blocks = _soil_values(evaluate, image, share=n >= 8 and not active and not forward)
     if subset is not None:
@@ -117,7 +132,7 @@ def _ground(plan, g, order, subset=None, *, paired=True):
     return _matrix(n, [blocks])
 
 
-def _earth(plan, g, rule, order, spectral):
+def _earth(plan, g, rule, order, spectral, *, active_intervals=None):
     if plan.sommerfeld is None:
         return _ground(plan, g, order)
     # Keep explicit KH and the table-only research control on their
@@ -126,19 +141,22 @@ def _earth(plan, g, rule, order, spectral):
     weight = spectrum.fraction(g) if paired else None
     subset = None
     if weight is not None and (weight > 0).any():
-        integral = spectrum.matrix(g, plan.sommerfeld.epsc, weight)
+        integral = spectrum.matrix(
+            g, plan.sommerfeld.epsc, weight, active_intervals=active_intervals
+        )
         subset = torch.where(weight.flatten() < 1)[0]
         if not len(subset):
             return integral
     _, reflected = _local(plan, g, rule, order, image=True)
-    table = _ground(plan, g, order, subset, paired=paired) - plan.sommerfeld.frati * reflected
+    table = _ground(plan, g, order, subset, paired=paired, active_intervals=active_intervals)
+    table = table - plan.sommerfeld.frati * reflected
     if subset is None:
         return table
     w = weight.repeat_interleave(3, dim=0).repeat_interleave(3, dim=1)
     return table + w * (integral - table)
 
 
-def fields(plan, g, order=12, *, spectral=True):
+def fields(plan, g, order=12, *, spectral=True, active_intervals=None):
     """Raw line fields. Set spectral=False only to isolate the older soil quadrature."""
     if plan.sommerfeld is not None:
         plan.sommerfeld.check_wavelength(g.wavelength)
@@ -153,7 +171,7 @@ def fields(plan, g, order=12, *, spectral=True):
         mirror, reflected = _local(plan, g, rule, order, image=True)
         base, actual = base - mirror, actual - reflected
     elif plan.ground in (0, 2):
-        extra = _earth(plan, g, rule, order, spectral)
+        extra = _earth(plan, g, rule, order, spectral, active_intervals=active_intervals)
     if plan.kh is not None:
         delta = actual - base
         extra = delta if extra is None else extra + delta
@@ -236,10 +254,10 @@ def project(plan, g, trial, h, extra, order):
     return sinusoidal.restrict(plan, trial, h), sinusoidal.means(g, trial)
 
 
-def wire_map(plan, g, trial, order=12):
+def wire_map(plan, g, trial, order=12, *, active_intervals=None):
     """Return the tested wire reactions and the mean-current map."""
     # EK selects the higher-order transverse correction to the cylinder.
-    h, extra = fields(plan, g, order)
+    h, extra = fields(plan, g, order, active_intervals=active_intervals)
     h = cylinder.correct(h, g, order=order, extended=plan.ek)
     if plan.ground != -1:
         soil_image = plan if plan.ground in (0, 2) else None

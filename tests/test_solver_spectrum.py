@@ -29,6 +29,22 @@ def skew():
     )
 
 
+def mixed():
+    # Two low adjacent wires between two high wires 1.5 wavelengths apart.
+    # All ten pairs share one cell and one height level.
+    a = [[0.66, -0.02, 0.23], [0.70, 0.10, 0.26], [-0.04, 0, 0.66], [1.46, 0.02, 0.72]]
+    b = [[0.74, 0.03, 0.27], [0.78, 0.06, 0.24], [0.04, 0.03, 0.74], [1.54, -0.02, 0.68]]
+    a, b = torch.tensor(a, dtype=torch.float64), torch.tensor(b, dtype=torch.float64)
+    length = (a - b).norm(dim=1)
+    return replace(
+        skew(),
+        center=(a + b) / 2,
+        direction=(b - a) / length[:, None],
+        length=length,
+        radius=torch.full_like(length, 0.001),
+    )
+
+
 def intervals(g):
     x, w = np.polynomial.legendre.leggauss(12)
     t = g.length.numpy()[:, None] * x / 2
@@ -122,19 +138,7 @@ class Spectrum(unittest.TestCase):
         torch.testing.assert_close(reflect(h), torch.block_diag(z, z), rtol=2e-9, atol=1e-11)
 
     def test_mixed_heights_divide_one_block(self):
-        # Two low adjacent wires between two high wires 1.5 wavelengths apart.
-        # All ten pairs share one cell and one height level.
-        a = [[0.66, -0.02, 0.23], [0.70, 0.10, 0.26], [-0.04, 0, 0.66], [1.46, 0.02, 0.72]]
-        b = [[0.74, 0.03, 0.27], [0.78, 0.06, 0.24], [0.04, 0.03, 0.74], [1.54, -0.02, 0.68]]
-        a, b = torch.tensor(a, dtype=torch.float64), torch.tensor(b, dtype=torch.float64)
-        length = (a - b).norm(dim=1)
-        g = replace(
-            skew(),
-            center=(a + b) / 2,
-            direction=(b - a) / length[:, None],
-            length=length,
-            radius=torch.full_like(length, 0.001),
-        )
+        g = mixed()
         w = spectrum.fraction(g)
         self.assertTrue((w > 0).all())
         i, j = torch.where(w.triu() > 0)
@@ -161,6 +165,46 @@ class Spectrum(unittest.TestCase):
         )
         index = (3 * order[:, None] + torch.arange(3)).flatten()
         torch.testing.assert_close(reflect(moved), z[index][:, index], atol=2e-10, rtol=1e-8)
+
+    def test_fixed_group_has_no_geometry_graph(self):
+        # Only the last high wire moves. The block of the two low wires is fixed.
+        g = mixed()
+        w = spectrum.fraction(g)
+        active = torch.tensor([False, False, False, True])
+        move = active[:, None].to(g.center.dtype)
+        square = spectrum._square
+
+        def run(hint):
+            x = g.center.new_zeros(7, requires_grad=True)
+            q = replace(
+                g,
+                center=g.center + move * x[4:],
+                direction=g.direction + move * x[:3],
+                length=g.length * (1 + move[:, 0] * x[3]),
+            )
+            graphs = []
+
+            def record(*args, **kwargs):
+                block = square(*args, **kwargs)
+                graphs.append(block.requires_grad)
+                return block
+
+            with patch.object(spectrum, "_square", record):
+                z = spectrum.matrix(q, EPS, w, active_intervals=hint)
+            s = torch.view_as_real(z).flatten()
+            probe = torch.linspace(-1, 1, s.numel(), dtype=s.dtype)
+            return z.detach(), torch.autograd.grad(s @ probe, x)[0], graphs
+
+        z, grad, full = run(None)
+        same, hinted, pruned = run(active)
+        # Without the hint every block is differentiated. With it, a block
+        # needs no backward work, while the moving wire's block still does.
+        self.assertTrue(all(full))
+        self.assertTrue(any(pruned))
+        self.assertFalse(all(pruned))
+        torch.testing.assert_close(same, z, rtol=1e-10, atol=1e-13)
+        self.assertTrue((grad != 0).all())
+        torch.testing.assert_close(hinted, grad, rtol=1e-10, atol=0)
 
     def test_table_overlap_and_explicit_cutoff(self):
         event = parse_program(horizontal(0.20, SOMMERFELD)).executions[0]

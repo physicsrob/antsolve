@@ -29,7 +29,7 @@ class _Rooftop(Solver):
     def prepare(self, wires, sampling, frequency, *, conditions, reuse=None, retain=False):
         if reuse or retain or conditions.loads or conditions.ground is not None:
             raise AssertionError("unexpected request for a test fixture")
-        p, g = _wire_plan(wires, sampling, frequency)
+        p, g, _ = _wire_plan(wires, sampling, frequency)
         if g.center[:, :2].any() or g.direction[:, :2].any() or (g.direction[:, 2] <= 0).any():
             raise AssertionError("expected a dipole along +z")
         projection, matrix = rooftop.operator(p, g)

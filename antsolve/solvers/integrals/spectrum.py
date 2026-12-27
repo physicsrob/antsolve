@@ -156,13 +156,19 @@ def _tiles(n, pairs):
     return None if 5 * area >= 4 * (3 * n) ** 2 else tiles
 
 
-def _square(g, indices, eps, limits, extra, pairs=None):
-    """Reaction among the indexed intervals, complete at least on the local index pairs."""
-    center = g.center[indices]
+def _square(g, indices, eps, limits, extra, pairs=None, *, active=None):
+    """Reaction among the indexed intervals, complete at least on the local index pairs.
+
+    If the reverse-mode hint marks none of them, their geometry is constant.
+    The soil keeps its graph, and the rule, origin, and tiles do not change.
+    """
+    center, direction, length = g.center[indices], g.direction[indices], g.length[indices]
+    if active is not None and not active[indices].any():
+        center, direction, length = center.detach(), direction.detach(), length.detach()
     origin = center.detach().mean(0) * center.new_tensor([1, 1, 0])
     # Map the shapes once for both azimuth signs and all batches. Shapes that
     # carry derivatives stay separate, so a replay sees every interval.
-    direction, length, index = _shapes(g.direction[indices], g.length[indices])
+    direction, length, index = _shapes(direction, length)
     arguments = center - origin, direction, length
     nodes = _grid(*limits, center.device, extra)
     n = len(center)
@@ -228,9 +234,16 @@ def _groups(center, i, j, low, high, span):
     return tuple(final)
 
 
-def matrix(g, eps, weight, *, extra=0):
-    """Evaluate only the requested reciprocal blocks. Freeze the rule, never the integrand."""
+def matrix(g, eps, weight, *, extra=0, active_intervals=None):
+    """Evaluate only the requested reciprocal blocks. Freeze the rule, never the integrand.
+
+    active_intervals is the solver's reverse-mode hint: one boolean per
+    interval, false where the geometry is certainly constant. A block
+    without any marked interval holds its geometry constant. The solver
+    gives no hint under forward mode or a function transform.
+    """
     n = len(g.length)
+    square = partial(_square, g, eps=eps, extra=extra, active=active_intervals)
     i, j = torch.where(weight.triu() > 0)
     if len(i) == 0:
         return g.center.new_zeros((3 * n, 3 * n), dtype=torch.complex128)
@@ -238,14 +251,14 @@ def matrix(g, eps, weight, *, extra=0):
     groups = _groups(g.center.detach(), i, j, low, high, span)
     if len(groups) == 1 and len(i) == n * (n + 1) // 2:
         limits = low.min().item(), high.max().item(), span.max().item()
-        return _square(g, slice(None), eps, limits, extra)
+        return square(slice(None), limits=limits)
 
     blocks, order = [], []
     for rows in groups:
         limits = low[rows].min().item(), high[rows].max().item(), span[rows].max().item()
         ids, local = torch.unique(torch.stack((i[rows], j[rows])), return_inverse=True)
         m = len(ids)
-        value = _square(g, ids, eps, limits, extra, local).view(m, 3, m, 3)
+        value = square(ids, limits=limits, pairs=local).view(m, 3, m, 3)
         blocks.append(value[local[0], :, local[1], :])
         order.append(rows)
     order = torch.cat(order)

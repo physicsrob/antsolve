@@ -27,6 +27,44 @@ def _position(coords):
     return "(" + ", ".join(format(x, ".9g") for x in coords) + ") m"
 
 
+def _active_intervals(plan, geometry, starts, ends, radii):
+    """Mark intervals whose own coordinates or radius may be differentiable.
+
+    Return None unless ordinary reverse mode sees both moving and fixed
+    kernel spans over a fixed Sommerfeld soil at a fixed wavelength. A span
+    takes its ends from the two endpoints of its own leg, at fixed fractions,
+    and its radius from that leg, so every cut of a fixed leg stays fixed. A
+    leg sharing a moving joint is itself moving. The mask describes raw
+    interval geometry only. The basis, loads and currents that couple
+    neighbors are applied later and are not pruned.
+    """
+    if plan.sommerfeld is None or not torch.is_grad_enabled():
+        return None
+    # Inside a torch.func transform, an input of an enclosing transform
+    # reports requires_grad=False although it is not fixed. Never prune
+    # there, nor when this torch build cannot answer the question.
+    transforming = getattr(torch._C, "_are_functorch_transforms_active", None)
+    if transforming is None or transforming():
+        return None
+    spans = [
+        a.requires_grad or b.requires_grad or r.requires_grad
+        for a, b, r in zip(starts, ends, radii, strict=True)
+    ]
+    if all(spans) or not any(spans):
+        return None
+    # Only a mixed design reaches the remaining checks.
+    table = plan.sommerfeld.table
+    regions = () if table is None else table.regions
+    if geometry.wavelength.requires_grad or any(q.requires_grad for q in regions):
+        return None
+    # Stacking carries any tangent of a point, radius or frequency here.
+    inputs = (*(getattr(geometry, f.name) for f in record_fields(geometry)), *regions)
+    if any(torch.autograd.forward_ad.unpack_dual(x).tangent is not None for x in inputs):
+        return None
+    # plan.wid names the span that owns each interval.
+    return torch.tensor(spans, device=plan.wid.device)[plan.wid]
+
+
 def _wire_plan(
     wires: Wires,
     sampling: Sampling,
@@ -36,7 +74,10 @@ def _wire_plan(
     integrated=False,
     saved: Model | None = None,
 ):
-    """Keep one kernel span until the child length changes. Never rerun GE."""
+    """Keep one kernel span until the child length changes. Never rerun GE.
+
+    Also return the reverse-mode interval mask of an integrated plan, or None.
+    """
     points = list(wires.points_m)
     coordinates = list(map(_xyz, points))
     seen = dict.fromkeys(coordinates, 0)
@@ -128,14 +169,16 @@ def _wire_plan(
     if not plan.n:
         if not conditions.patches:
             raise ValueError("empty structure")
-        return plan, plan.geometry(frequency_hz=live)
+        return plan, plan.geometry(frequency_hz=live), None
     geometry = plan.geometry(
         starts=torch.stack(starts),
         ends=torch.stack(ends),
         radii=torch.stack(radii),
         frequency_hz=live,
     )
-    return plan, geometry
+    # Stacking hides which spans can move, so read the separate tensors.
+    active = _active_intervals(plan, geometry, starts, ends, radii) if integrated else None
+    return plan, geometry, active
 
 
 def _samples(geometry, abc, sampling, hz):
@@ -286,7 +329,7 @@ class _WireSystem:
         self.cells = sampling
         # Later drives must use the same frequency for charge as for assembly.
         self.hz = frequency_hz.clone() if torch.is_tensor(frequency_hz) else frequency_hz
-        self.plan, self.geometry = _wire_plan(
+        self.plan, self.geometry, self._active = _wire_plan(
             wires,
             sampling,
             self.hz,
@@ -489,7 +532,7 @@ class Integrated(_WireSystem):
             patch_connections=old.patch_connections,
             plane_connections=old.ge == 1,
         )
-        _, g = _wire_plan(Wires.from_model(old), sampling, old.f * 1e6, conditions, integrated=True)
+        g = _wire_plan(Wires.from_model(old), sampling, old.f * 1e6, conditions, integrated=True)[1]
         return sinusoidal._grading(g)[1] != sinusoidal._grading(self.geometry)[1]
 
     def _compact(self):
@@ -511,7 +554,9 @@ class Integrated(_WireSystem):
             self.mean = sinusoidal.means(self.geometry, self.trial)
 
     def _wire_map(self):
-        return assembly.wire_map(self.plan, self.geometry, self.trial)
+        return assembly.wire_map(
+            self.plan, self.geometry, self.trial, active_intervals=self._active
+        )
 
     def _assemble(self):
         if self._blocked:
