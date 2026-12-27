@@ -71,6 +71,24 @@ def read_grid(source: bytes | str | Path) -> GroundTable:
     return GroundTable(complex(real, imag), tuple(regions))
 
 
+# INTRP's cubic through four samples with origin at the second, as rows of
+# weights for 1, x, x^2 and x^3. CUBIC is NEC's rounded 1/6. Along the radius
+# INTRP uses exact 1 and 1/2 where along the angle it has 6 CUBIC and
+# 3 CUBIC, so the two cubics differ slightly.
+_RADIAL = (
+    (0, 1, 0, 0),
+    (-2 * CUBIC, -3 * CUBIC, 1, -CUBIC),
+    (0.5, -1, 0.5, 0),
+    (-CUBIC, 3 * CUBIC, -3 * CUBIC, CUBIC),
+)
+_ANGULAR = (
+    (0, 1, 0, 0),
+    (-2 * CUBIC, -3 * CUBIC, 6 * CUBIC, -CUBIC),
+    (3 * CUBIC, -6 * CUBIC, 3 * CUBIC, 0),
+    (-CUBIC, 3 * CUBIC, -3 * CUBIC, CUBIC),
+)
+
+
 def _stencil(x, origin, delta, n):
     # NEC uses groups of three intervals, with the last stencil shifted
     # back if needed. The second point of each group is the polynomial origin.
@@ -80,24 +98,40 @@ def _stencil(x, origin, delta, n):
     return start, (x - centre) / delta
 
 
+def _powers(x):
+    square = x * x
+    return torch.stack((torch.ones_like(x), x, square, square * x), dim=-1)
+
+
 def _region(region, r, theta, k):
     i, x = _stencil(r, R0[k], DR[k], NR[k])
     j, y = _stencil(theta, T0[k], DT[k], NT[k])
-    offsets = torch.arange(4, device=region.device)
-    ix = i[:, None] + offsets
-    iy = j[:, None] + offsets
-    points = region[ix[:, :, None], iy[:, None, :]]
-    a, b, c, d = points.unbind(1)
-    x = x[:, None, None]
-    a3 = (d - a + 3 * (b - c)) * CUBIC
-    a2 = (a - 2 * b + c) * 0.5
-    a1 = c - (2 * a + 3 * b + d) * CUBIC
-    p, q, s, t = (((a3 * x + a2) * x + a1) * x + b).unbind(1)
-    y = y[:, None]
-    b3 = t - p + 3 * (q - s)
-    b2 = 3 * (p - 2 * q + s)
-    b1 = 6 * s - 2 * p - 3 * q - t
-    return ((b3 * y + b2) * y + b1) * y * CUBIC + q
+    device = region.device
+
+    # Many points share few stencils. Group them by stencil start.
+    key, order = (i * NT[k] + j).sort()
+    starts, counts = torch.unique_consecutive(key, return_counts=True)
+    offsets = torch.arange(4, device=device)
+    rows = torch.div(starts, NT[k], rounding_mode="floor")[:, None, None] + offsets[:, None]
+    columns = (starts % NT[k])[:, None, None] + offsets
+    samples = torch.view_as_real(region[rows, columns]).reshape(-1, 16, 8)
+
+    # The Kronecker product maps the 16 samples of each used stencil to the
+    # coefficients of x^m y^n, as real and imaginary parts of each component.
+    weights = torch.kron(
+        torch.tensor(_RADIAL, dtype=torch.float64, device=device),
+        torch.tensor(_ANGULAR, dtype=torch.float64, device=device),
+    )
+    coefficients = weights @ samples
+    basis = (_powers(x[order])[:, :, None] * _powers(y[order])[:, None, :]).reshape(-1, 16)
+    parts, stop = [], 0
+    # One transfer of the counts avoids a device synchronization per stencil.
+    for count, block in zip(counts.cpu().unbind(), coefficients.unbind(), strict=True):
+        start, stop = stop, stop + count.item()
+        parts.append(basis[start:stop] @ block)
+    values = torch.view_as_complex(torch.cat(parts).reshape(-1, 4, 2))
+    # Undo the sort without a second one.
+    return torch.empty_like(values).index_copy(0, order, values)
 
 
 def interpolate(table: GroundTable, r, theta):

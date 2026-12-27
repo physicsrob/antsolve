@@ -101,6 +101,36 @@ class GridTests(unittest.TestCase):
         self.assertEqual(fields(r, theta).shape, (2, 2, 4))
         self.assertTrue(torch.autograd.gradcheck(fields, (r, theta)))
 
+    def test_forward_mode_through_active_regions_and_shifted_stencils(self):
+        grid = generate(13, 0.005, 7.15)
+        # Regions 0 and 2 only. The last two points use shifted end stencils,
+        # along the radius and then along both axes.
+        r = torch.tensor([0.052, 0.93, 0.984], dtype=torch.float64)
+        theta = torch.tensor([0.43, 0.9, 1.5], dtype=torch.float64)
+
+        def fields(x, y):
+            return torch.stack(interpolate(grid, x, y), dim=-1)
+
+        h = 1e-6
+        for dr, dt in ((1.0, 0.0), (0.0, 1.0)):
+            with self.subTest(dr=dr, dt=dt):
+                tangents = (torch.full_like(r, dr), torch.full_like(theta, dt))
+                value, slope = torch.func.jvp(fields, (r, theta), tangents)
+                torch.testing.assert_close(value, fields(r, theta), rtol=0, atol=0)
+                ahead = fields(r + h * dr, theta + h * dt)
+                behind = fields(r - h * dr, theta - h * dt)
+                torch.testing.assert_close(slope, (ahead - behind) / (2 * h), rtol=1e-6, atol=1e-5)
+
+        # The interpolant is linear in the samples of the regions in use, and
+        # must not touch the others.
+        def sampled(*regions):
+            return torch.stack(interpolate(type(grid)(grid.epsc, regions), r, theta), dim=-1)
+
+        unused = torch.full_like(grid.regions[1], math.nan)
+        motion = (grid.regions[0], unused, grid.regions[2])
+        value, slope = torch.func.jvp(sampled, grid.regions, motion)
+        torch.testing.assert_close(slope, value, rtol=1e-13, atol=1e-13)
+
 
 def _record(integer):
     # Increasing real and imaginary parts make axis or component swaps visible.
