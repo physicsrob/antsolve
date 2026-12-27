@@ -16,6 +16,26 @@ from .differentiation import replay
 
 _BATCH = 65536
 _TILE = 32  # Fewest receiver intervals per strip of a partial matrix product.
+# On the CPU, a block whose ordinary batch has under _ROWS rays takes _WIDE.
+_WIDE, _ROWS = 196608, 256
+# On the CPU, large blocks are also divided by horizontal span.
+_LARGE, _SMALL, _DEPTH = 900, 64, 3  # Pairs to try a division, to keep a part, and levels.
+_CUTS = 0.15, 0.35, 0.55, 0.80  # Candidate thresholds as shares of the span range.
+
+
+def _rays(n, total, device):
+    """Rays per batch for n intervals, from sizes and the device alone.
+
+    A batch holds its fields, and under a replay their graph, for one
+    batch at a time: about 1.5 kB per ray and interval, so 0.1 GiB at
+    _BATCH and 0.3 GiB at _WIDE, however large the block. The wide batch
+    is taken only by blocks of many intervals, whose few rays per batch
+    make short matrix products, and only if the rays still fill more than
+    one batch. So every block that replayed its batches still does, and
+    no block records a larger graph in its forward pass than before.
+    """
+    batch, wide = max(1, _BATCH // n), max(1, _WIDE // n)
+    return wide if device.type == "cpu" and batch < _ROWS and total > wide else batch
 
 
 def _rise(x):
@@ -173,7 +193,7 @@ def _square(g, indices, eps, limits, extra, pairs=None, *, active=None):
     nodes = _grid(*limits, center.device, extra)
     n = len(center)
     tiles = _tiles(n, pairs)
-    batch = max(1, _BATCH // n)
+    batch = _rays(n, len(nodes[0]), center.device)
     reverse = (
         torch.is_grad_enabled()
         and any(a.requires_grad for a in arguments)
@@ -195,8 +215,8 @@ def _square(g, indices, eps, limits, extra, pairs=None, *, active=None):
     return matrix + matrix.mT
 
 
-def _work(i, j, low, high, span, rows):
-    """Bound the field evaluations of one block: rays times distinct intervals.
+def _load(i, j, low, high, span, rows):
+    """Bound the rays of one block and count its distinct intervals.
 
     Each node has at most 11 + 0.75 K span |radial| azimuth samples, where
     |radial| <= t + 1 and the symmetric nodes t have the mean stop / 2.
@@ -204,7 +224,48 @@ def _work(i, j, low, high, span, rows):
     width = span[rows].max().item()
     stop, count = _resolution(low[rows].min().item(), high[rows].max().item(), width)
     rays = count * (11 + 0.75 * K * width * (stop / 2 + 1))
-    return rays * torch.stack((i[rows], j[rows])).unique().numel()
+    return rays, torch.stack((i[rows], j[rows])).unique().numel()
+
+
+def _work(i, j, low, high, span, rows):
+    """Bound the field evaluations of one block: rays times distinct intervals."""
+    rays, m = _load(i, j, low, high, span, rows)
+    return rays * m
+
+
+def _cost(i, j, low, high, span, rows):
+    """Estimate the arithmetic of one block in interval pairs per ray.
+
+    One field evaluation is weighed as 160 pair products. The products
+    cover the square, or roughly 2.6 strip entries per requested pair plus
+    32 per interval. These are estimates of the strips of _tiles.
+    """
+    rays, m = _load(i, j, low, high, span, rows)
+    return rays * (160 * m + min(m * m, 2.6 * len(rows) + 32 * m))
+
+
+def _split(cost, span, rows, depth=_DEPTH):
+    """Divide a large block at a span threshold while the estimate falls by 1/10.
+
+    The compact part gets a shorter contour with fewer azimuth samples.
+    The wide part keeps its rule and loses pairs, often intervals. Every
+    part still takes the limits of its own pairs, as any other block.
+    """
+    if depth == 0 or len(rows) <= _LARGE:
+        return [rows]
+    width = span[rows]
+    near, far = width.min(), width.max()
+    best, parts = 0.9 * cost(rows), None
+    for share in _CUTS:
+        inside = width <= near + share * (far - near)
+        halves = rows[inside], rows[~inside]
+        if min(map(len, halves)) >= _SMALL:
+            total = sum(map(cost, halves))
+            if total <= best:
+                best, parts = total, halves
+    if parts is None:
+        return [rows]
+    return [part for half in parts for part in _split(cost, span, half, depth - 1)]
 
 
 def _groups(center, i, j, low, high, span):
@@ -215,7 +276,9 @@ def _groups(center, i, j, low, high, span):
     a block once at its geometric mean clearance if the two rules need at
     most 3/4 of the estimated field evaluations. Each rule still bounds
     every pair it serves, and neither part has more rays or intervals than
-    the block.
+    the block. On the CPU, large blocks are then divided by span. The
+    blocks depend on the geometry and the device alone, never on the
+    derivative mode.
     """
     middle = (center[i, :2] + center[j, :2]) / 2
     delta = middle - middle.amin(dim=0)
@@ -231,6 +294,9 @@ def _groups(center, i, j, low, high, span):
             final.extend(parts)
         else:
             final.append(rows)
+    if center.device.type == "cpu":
+        cost = partial(_cost, i, j, low, high, span)
+        final = [part for rows in final for part in _split(cost, span, rows)]
     return tuple(final)
 
 

@@ -206,6 +206,61 @@ class Spectrum(unittest.TestCase):
         self.assertTrue((grad != 0).all())
         torch.testing.assert_close(hinted, grad, rtol=1e-10, atol=0)
 
+    def test_wide_batches_only_for_large_cpu_blocks_that_still_replay(self):
+        cpu = torch.device("cpu")
+        self.assertEqual(spectrum._rays(4, 10**6, cpu), 16384)
+        self.assertEqual(spectrum._rays(256, 10**6, cpu), 256)
+        self.assertEqual(spectrum._rays(1000, 1000, cpu), 196)
+        # Too few rays to fill a wide batch: the ordinary batches and their replay stay.
+        self.assertEqual(spectrum._rays(1000, 196, cpu), 65)
+        self.assertEqual(spectrum._rays(1000, 1000, torch.device("cuda")), 65)
+        self.assertEqual(spectrum._rays(10**6, 10, cpu), 1)
+
+    def test_span_split_keeps_pairs_values_and_derivatives(self):
+        g = mixed()
+        w = spectrum.fraction(g)
+        i, j = torch.where(w.triu() > 0)
+        limits = [c[i, j] for c in spectrum._limits(g)]
+        square = spectrum._square
+
+        def run():
+            x = g.center.new_zeros((4, 7), requires_grad=True)
+            q = replace(
+                g,
+                center=g.center + x[:, 4:],
+                direction=g.direction + x[:, :3],
+                length=g.length * (1 + x[:, 3]),
+            )
+            calls = []
+
+            def record(*args, **kwargs):
+                calls.append(args[1])
+                return square(*args, **kwargs)
+
+            with patch.object(spectrum, "_square", record):
+                z = spectrum.matrix(q, EPS, w)
+            s = torch.view_as_real(z).flatten()
+            probe = torch.linspace(-1, 1, s.numel(), dtype=s.dtype)
+            return z.detach(), torch.autograd.grad(s @ probe, x)[0], len(calls)
+
+        plain = spectrum._groups(g.center, i, j, *limits)
+        z, grad, blocks = run()
+        self.assertEqual(blocks, len(plain))
+        # Thresholds small enough for ten pairs, and wide ray batches short enough to replay.
+        small = patch.multiple(spectrum, _LARGE=2, _SMALL=1, _WIDE=2048, _ROWS=10**6)
+        with small:
+            self.assertEqual(spectrum._rays(4, 10**6, g.center.device), 512)
+            parts = spectrum._groups(g.center, i, j, *limits)
+            divided, slope, blocks = run()
+        # The far pair of high wires leaves the block that reaches a high wire.
+        self.assertGreater(len(parts), len(plain))
+        self.assertEqual(blocks, len(parts))
+        self.assertEqual(torch.cat(parts).sort().values.tolist(), list(range(10)))
+        torch.testing.assert_close(divided, divided.mT, rtol=0, atol=0)
+        torch.testing.assert_close(divided, z, atol=2e-10, rtol=1e-8)
+        self.assertTrue((grad != 0).all())
+        torch.testing.assert_close(slope, grad, rtol=1e-6, atol=1e-8)
+
     def test_table_overlap_and_explicit_cutoff(self):
         event = parse_program(horizontal(0.20, SOMMERFELD)).executions[0]
         table = somnec.generate(13, 0.005, 299.8)
