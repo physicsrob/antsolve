@@ -121,6 +121,47 @@ class Spectrum(unittest.TestCase):
         )
         torch.testing.assert_close(reflect(h), torch.block_diag(z, z), rtol=2e-9, atol=1e-11)
 
+    def test_mixed_heights_divide_one_block(self):
+        # Two low adjacent wires between two high wires 1.5 wavelengths apart.
+        # All ten pairs share one cell and one height level.
+        a = [[0.66, -0.02, 0.23], [0.70, 0.10, 0.26], [-0.04, 0, 0.66], [1.46, 0.02, 0.72]]
+        b = [[0.74, 0.03, 0.27], [0.78, 0.06, 0.24], [0.04, 0.03, 0.74], [1.54, -0.02, 0.68]]
+        a, b = torch.tensor(a, dtype=torch.float64), torch.tensor(b, dtype=torch.float64)
+        length = (a - b).norm(dim=1)
+        g = replace(
+            skew(),
+            center=(a + b) / 2,
+            direction=(b - a) / length[:, None],
+            length=length,
+            radius=torch.full_like(length, 0.001),
+        )
+        w = spectrum.fraction(g)
+        self.assertTrue((w > 0).all())
+        i, j = torch.where(w.triu() > 0)
+        limits = spectrum._limits(g)
+        groups = spectrum._groups(g.center, i, j, *(c[i, j] for c in limits))
+        # The three low pairs leave the seven that reach a high wire.
+        self.assertEqual([len(rows) for rows in groups], [3, 7])
+        self.assertEqual(torch.cat(groups).sort().values.tolist(), list(range(10)))
+        z = reflect(g)
+        torch.testing.assert_close(z, z.mT, rtol=0, atol=0)
+        torch.testing.assert_close(z, spectrum.matrix(g, EPS, w, extra=12), atol=2e-10, rtol=1e-8)
+        # Without the division the whole square uses the common rule.
+        low, high, span = limits
+        common = low.min().item(), high.max().item(), span.max().item()
+        whole = spectrum._square(g, slice(None), EPS, common, 0)
+        torch.testing.assert_close(z, whole, atol=2e-10, rtol=1e-8)
+        # The division follows the pairs through a permutation and a translation.
+        order = torch.tensor([2, 0, 3, 1])
+        moved = replace(
+            g,
+            center=g.center[order] + g.center.new_tensor([100, -40, 0]),
+            direction=g.direction[order],
+            length=g.length[order],
+        )
+        index = (3 * order[:, None] + torch.arange(3)).flatten()
+        torch.testing.assert_close(reflect(moved), z[index][:, index], atol=2e-10, rtol=1e-8)
+
     def test_table_overlap_and_explicit_cutoff(self):
         event = parse_program(horizontal(0.20, SOMMERFELD)).executions[0]
         table = somnec.generate(13, 0.005, 299.8)
@@ -150,6 +191,52 @@ class Spectrum(unittest.TestCase):
             rtol=0,
             atol=0,
         )
+
+    def test_partial_product_with_independent_equal_shapes(self):
+        # Six intervals of two shapes. Equal shapes still move independently.
+        base, shape = skew(), torch.tensor([0, 1, 0, 0, 1, 1])
+        center = [[-0.2, 0, 0.5], [0.1, 0.1, 0.6], [0.05, -0.15, 0.55]]
+        center += [[-0.1, 0.2, 0.65], [0.25, -0.05, 0.5], [0, 0.3, 0.7]]
+        g = replace(
+            base,
+            center=base.center.new_tensor(center),
+            direction=base.direction[shape],
+            length=base.length[shape],
+            radius=base.radius[shape],
+        )
+        low, high, span = spectrum._limits(g)
+        limits = low.min().item(), high.max().item(), span.max().item()
+        keep = torch.zeros(6, 6, dtype=torch.bool)
+        keep[[0, 0, 1, 2, 3], [0, 2, 4, 5, 5]] = True
+        mask = (keep | keep.T).repeat_interleave(3, 0).repeat_interleave(3, 1)
+
+        def value(t, tiled=True):
+            q = replace(
+                g,
+                center=g.center + t[:, 4:],
+                direction=g.direction + t[:, :3],
+                length=g.length * (1 + t[:, 3]),
+            )
+            # As in matrix(), the pairs derive from the differentiated geometry.
+            pairs = torch.stack(torch.where((spectrum.fraction(q) > 0) & keep))
+            z = spectrum._square(q, slice(None), EPS, limits, 0, pairs if tiled else None)
+            return torch.view_as_real(z[mask]).flatten()
+
+        t = g.center.new_zeros((6, 7))
+        v = 0.2 * torch.arange(1.0, 43, dtype=t.dtype).sin().view(6, 7)
+        dense, slope = torch.func.jvp(lambda t: value(t, False), (t,), (v,))
+        d = (value(t + v * 1e-5, False) - value(t - v * 1e-5, False)) / 2e-5
+        torch.testing.assert_close(slope, d, rtol=2e-6, atol=1e-9)
+        with patch.object(spectrum, "_TILE", 1), patch.object(spectrum, "_BATCH", 512):
+            self.assertIsNotNone(spectrum._tiles(6, torch.stack(torch.where(keep))))
+            torch.testing.assert_close(value(t), dense, rtol=1e-9, atol=1e-12)
+            sparse, fwd = torch.func.jvp(value, (t,), (v,))
+            x = t.clone().requires_grad_()
+            probe = torch.linspace(-1, 1, dense.numel(), dtype=t.dtype)
+            grad = torch.autograd.grad(value(x) @ probe, x)[0]
+        torch.testing.assert_close(sparse, dense, rtol=1e-9, atol=1e-12)
+        torch.testing.assert_close(fwd, slope, rtol=1e-9, atol=1e-11)
+        torch.testing.assert_close((grad * v).sum(), slope @ probe, rtol=1e-9, atol=1e-11)
 
     def test_geometry_derivatives(self):
         g = skew()
