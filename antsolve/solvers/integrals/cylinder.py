@@ -280,8 +280,15 @@ def _rules(distance, x, y, radius, order):
     yield _pairs, order, torch.where(remaining)[0]
 
 
-def correction(g, i, j, *, image=False, soil=None, order=12, extended=False):
-    """Upper-triangular pairs inside the static window, with their corrections."""
+def correction(g, i, j, *, image=False, soil=None, order=12, extended=False, active_intervals=None):
+    """Upper-triangular pairs inside the static window, with their corrections.
+
+    active_intervals is the solver's reverse-mode hint: one boolean per
+    interval, False only where the center, direction, length and radius
+    cannot depend on a differentiable input. A pair of two fixed intervals
+    is integrated without a graph. The soil factor always keeps its graph.
+    With the hint, moving pairs precede fixed ones within each rule.
+    """
     center, tangent = g.center, g.direction
     if image:
         flip = center.new_tensor([1.0, 1.0, -1.0])
@@ -299,26 +306,34 @@ def correction(g, i, j, *, image=False, soil=None, order=12, extended=False):
     rules = _rules(
         K * d.detach()[keep].norm(dim=-1), sizes[i], sizes[j], radii[i] + radii[j], order
     )
+    enabled = torch.is_grad_enabled()
     for integrate, n, rows in rules:
-        if not len(rows):
-            continue
-        indices.append(rows)
+        parts = ((rows, enabled),)
+        if active_intervals is not None and enabled:
+            # A pair is fixed only when neither of its intervals can move.
+            moving = active_intervals[i[rows]] | active_intervals[j[rows]]
+            parts = ((rows[moving], True), (rows[~moving], False))
         batch = 512 if integrate is _pairs else 65536 // (n * n)
-        for group in rows.split(batch):
-            left, right = i[group], j[group]
-            blocks.append(
-                integrate(
-                    K * (g.center[left] - center[right]),
-                    g.direction[left],
-                    tangent[right],
-                    K * g.length[left],
-                    K * g.length[right],
-                    K * radius[left],
-                    K * radius[right],
-                    n,
-                    extended,
-                )
-            )
+        for part, graph in parts:
+            if not len(part):
+                continue
+            indices.append(part)
+            for group in part.split(batch):
+                left, right = i[group], j[group]
+                with torch.set_grad_enabled(graph):
+                    blocks.append(
+                        integrate(
+                            K * (g.center[left] - center[right]),
+                            g.direction[left],
+                            tangent[right],
+                            K * g.length[left],
+                            K * g.length[right],
+                            K * radius[left],
+                            K * radius[right],
+                            n,
+                            extended,
+                        )
+                    )
     delta = (-SCALE if image else SCALE) * torch.cat(blocks)
     order_idx = torch.cat(indices)
     i, j = i[order_idx], j[order_idx]
@@ -337,11 +352,20 @@ def correction(g, i, j, *, image=False, soil=None, order=12, extended=False):
     return i, j, delta
 
 
-def correct(matrix, g, *, image=False, soil=None, order=12, extended=False):
+def correct(matrix, g, *, image=False, soil=None, order=12, extended=False, active_intervals=None):
     """Add the reactive correction to the symmetric wire block."""
     n = len(g.length)
     i, j = torch.triu_indices(n, n, device=g.center.device)
-    i, j, delta = correction(g, i, j, image=image, soil=soil, order=order, extended=extended)
+    i, j, delta = correction(
+        g,
+        i,
+        j,
+        image=image,
+        soil=soil,
+        order=order,
+        extended=extended,
+        active_intervals=active_intervals,
+    )
     if delta is None:
         return matrix
     out = matrix.view(n, 3, n, 3).transpose(1, 2).clone()

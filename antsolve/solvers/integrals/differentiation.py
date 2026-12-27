@@ -23,6 +23,11 @@ class _Reaction(torch.autograd.Function):
         if ctx.needs_input_grad[1] and not torch.is_grad_enabled():
             # Ordinary reverse mode follows the existing first-variation graph.
             return None, seed, *([None] * len(ctx.saved_tensors))
+        if torch.is_inference_mode_enabled():
+            # torch.func needs normal tensors. Leaving inference mode turns
+            # grad mode on, and it was off.
+            with torch.inference_mode(False), torch.no_grad():
+                return _Reaction.backward(ctx, seed)
         # Higher derivatives and soil tiles use independent local coordinates
         # so linked ends, lengths and radii receive each partial exactly once.
         _, pullback = torch.func.vjp(ctx.recompute, *ctx.saved_tensors)

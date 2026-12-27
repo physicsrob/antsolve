@@ -1,11 +1,14 @@
 """Select an integration rule independently for each ordered pair of wires."""
 
+from functools import partial
 from math import pi
 
 import torch
 
 from ...kernels import NEC2
 from ..sinusoidal import _rule
+from ._cpu import eligible
+from .differentiation import replay
 from .edges import basis, edges
 from .parallel import parallel
 
@@ -14,6 +17,10 @@ from .parallel import parallel
 _RULES = ((4, 0.04, 0.11), (6, 0.14, 0.30), (9, 0.30, 0.35), (14, 0.50, 0.35))
 _MAX_HALF = 0.35
 _PANEL_PAIRS = 32768
+# Reverse mode over this many Gauss samples of one order keeps no quadrature
+# grid. Each tile of samples is evaluated again when its gradient is needed.
+_REPLAY_SAMPLES = 1 << 21
+_REPLAY_TILE = 131072
 
 
 def _grid(delta, u, v, S, T, radius, order):
@@ -87,9 +94,29 @@ def _short(delta, u, v, S, T, radius, endpoints, *, near):
             for chunk in i.split(batch):
                 values.append(fn(*(q[chunk] for q in args), **kwargs))
 
+    def recorded(mask, order):
+        """Large plain reverse mode: one gather and one split, then detached tiles."""
+        samples = order * order
+        if len(S) * samples < _REPLAY_SAMPLES or not torch.is_grad_enabled():
+            return False
+        if not any(q.requires_grad for q in args) or not eligible(args):
+            return False
+        i = (remaining & mask).nonzero().flatten()
+        if not len(i) or len(i) * samples < _REPLAY_SAMPLES:
+            return False
+        rule = partial(direct, order=order)
+        rows = (q[i] for q in args)
+        ids.append(i)
+        for tile in zip(*(q.split(max(1, _REPLAY_TILE // samples)) for q in rows), strict=True):
+            with torch.no_grad():
+                value = rule(*tile)
+            values.append(replay(rule, value, *tile))
+        return True
+
     for order, limit, size in _RULES:
         smooth = (larger <= (distance - smaller) * limit) & (larger <= size)
-        evaluate(smooth, direct, 65536 // (order * order), order=order)
+        if not recorded(smooth, order):
+            evaluate(smooth, direct, 65536 // (order * order), order=order)
         remaining = remaining & ~smooth
 
     same = (dr == ds).all(-1) | (dr == -ds).all(-1)

@@ -5,7 +5,7 @@ from math import pi
 
 import torch
 
-from ...kernels import NEC2
+from ...kernels import NEC2, Geometry
 from .. import sinusoidal
 from ..sinusoidal import K
 from . import cylinder, soil, spectrum
@@ -207,7 +207,19 @@ def _joint_traces(plan, g):
     return ends // 2, ends % 2, radius
 
 
-def _reciprocal(plan, g, h, order):
+def _moving_ends(plan, active):
+    """Mark the interval ends whose position or common radius can move.
+
+    The common radius of a fixed interval follows every interval joined to it.
+    """
+    moving = active.repeat_interleave(2)
+    for j, side, _ in plan.conn:
+        # Each end appears once per connection group. A self-link adds nothing.
+        moving[2 * plan.idx + (side == 1)] |= active[j]
+    return moving
+
+
+def _reciprocal(plan, g, h, order, active=None):
     """Make the reduced kernel reciprocal after canceling interior traces.
 
     Integration by parts of the receiver derivative gives one signed end
@@ -225,30 +237,57 @@ def _reciprocal(plan, g, h, order):
             (torch.ones_like(phase), phase.sin(), -2 * (phase / 2).sin().square()), -1
         )
         q = g.center[i] + offset[i, end, None] * g.direction[i]
+# Quadrature samples per charge-potential batch. The larger one serves CPU
+# jobs that fill it at least once.
+_TRACE_SAMPLES = 32768
+_TRACE_SAMPLES_CPU = 393216
 
-        def difference(point, rows):
-            own = charge_potential(g, point, g.radius[i[rows]], trace, order)
-            shared = charge_potential(g, point, common[rows], trace, order)
-            return own - shared
 
-        contrast = []
-        tile = max(1, 32768 // (plan.n * order))
-        for start in range(0, len(i), tile):
-            rows = slice(start, start + tile)
-            value = difference(q[rows], rows)
+
+            def at(point):
+                own = charge_potential(source, point, g.radius[i[rows]], charge, order)
+                shared = charge_potential(source, point, common[rows], charge, order)
+                return own - shared
+
+            value = at(q[rows])
             if plan.ground == 1:
-                value = value - difference(q[rows] * q.new_tensor([1.0, 1.0, -1.0]), rows)
-            contrast.append(value.flatten(1))
+                value = value - at(q[rows] * mirror)
+            return value
+
+        large = i.device.type == "cpu" and len(i) * plan.n * order >= _TRACE_SAMPLES_CPU
+        samples = _TRACE_SAMPLES_CPU if large else _TRACE_SAMPLES
+
+        def contrast(rows, columns=None):
+            width = plan.n if columns is None else len(columns)
+            tile = max(1, samples // (width * order))
+            return torch.cat([difference(part, columns) for part in rows.split(tile)])
+
+        rows = torch.arange(len(i), device=i.device)
+        live = None if active is None else _moving_ends(plan, active)[2 * i + end]
+        if live is None or live.all() or not active.any():
+            value = contrast(rows)
+        else:
+            # Only the moving sources of a fixed end need a graph.
+            still, fixed, free = rows[~live], torch.where(~active)[0], torch.where(active)[0]
+            with torch.no_grad():
+                constant = contrast(still, fixed)
+            block = torch.cat((constant, contrast(still, free)), 1)
+            value = block.new_zeros((len(i), plan.n, 3))
+            value = value.index_put((still[:, None], torch.cat((fixed, free))), block)
+            if live.any():
+                value = value.index_copy(0, rows[live], contrast(rows[live]))
         scale = 1j * NEC2.eta / (4 * pi * K)
-        correction = -scale * trace[i, end, :, None] * torch.cat(contrast)[:, None, :]
+        correction = -scale * trace[i, end, :, None] * value.flatten(1)[:, None, :]
         h = h.view(plan.n, 3, -1).index_add(0, i, correction).reshape_as(h)
     # Reciprocity is complex symmetric, without conjugation.
     return (h + h.mT) / 2
 
 
-def project(plan, g, trial, h, extra, order):
+def project(plan, g, trial, h, extra, order, *, active_intervals=None):
     """Test the three local source currents before restricting the trial space."""
-    h = _reciprocal(plan, g, h, order)
+    # Without a mask every source keeps its graph.
+    options = {} if active_intervals is None else {"active": active_intervals}
+    h = _reciprocal(plan, g, h, order, **options)
     if extra is not None:
         h = h + extra
     return sinusoidal.restrict(plan, trial, h), sinusoidal.means(g, trial)
@@ -258,13 +297,34 @@ def wire_map(plan, g, trial, order=12, *, active_intervals=None):
     """Return the tested wire reactions and the mean-current map."""
     # EK selects the higher-order transverse correction to the cylinder.
     h, extra = fields(plan, g, order, active_intervals=active_intervals)
-    h = cylinder.correct(h, g, order=order, extended=plan.ek)
+    # With the mask, fixed pairs of the local corrections keep no graph.
+    local = active_intervals
+    h = cylinder.correct(h, g, order=order, extended=plan.ek, active_intervals=local)
     if plan.ground != -1:
         soil_image = plan if plan.ground in (0, 2) else None
-        h = cylinder.correct(h, g, image=True, soil=soil_image, order=order, extended=plan.ek)
+        h = cylinder.correct(
+            h,
+            g,
+            image=True,
+            soil=soil_image,
+            order=order,
+            extended=plan.ek,
+            active_intervals=local,
+        )
+
+    active is the solver's reverse-mode interval mask. The potential of a
+    fixed source at a fixed end is then a constant and keeps no graph.
     if extra is not None and plan.kh is None:
         # Both ray directions approximate the same reciprocal ground
         # reaction. Use their mean, as in the direct wire block. Preserve
         # the one-sided current-element approximation on explicit KH.
         extra = (extra + extra.mT) / 2
-    return project(plan, g, trial, h, extra, order)
+    return project(plan, g, trial, h, extra, order, active_intervals=local)
+        mirror = q.new_tensor([1.0, 1.0, -1.0])
+
+        def difference(rows, columns):
+            """Own minus shared potential at some ends, from all or selected sources."""
+            source, charge = g, trace
+            if columns is not None:
+                parts = (x[columns] for x in (g.center, g.direction, g.length, g.radius))
+                source, charge = Geometry(*parts, g.wavelength), trace[columns]
