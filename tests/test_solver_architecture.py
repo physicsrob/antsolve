@@ -36,10 +36,10 @@ class SolverArchitecture(unittest.TestCase):
 
     def test_runtime_needs_only_declared_dependencies(self):
         available = sys.stdlib_module_names | {"torch", "numpy", "antsolve"}
-        kernels = "antsolve.solvers.joint._kernels"
+        kernels = ("antsolve.solvers.joint._kernels", "antsolve.solvers.integrals._kernels")
         for module, deps in self.graph.items():
             allowed = available
-            if module == kernels or module.startswith(kernels + "."):
+            if module in kernels or module.startswith(tuple(k + "." for k in kernels)):
                 allowed = available | {"numba"}
             self.assertFalse({d for d in deps if d.partition(".")[0] not in allowed}, module)
 

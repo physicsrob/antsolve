@@ -21,6 +21,18 @@ class Pair(NamedTuple):
     def select(self, indices):
         return Pair(*(x[indices] for x in self))
 
+    def distinct_images(self):
+        """First row of each distinct geometry, and the index that restores every row.
+
+        Only the values of a detached pair may be shared this way: the rows
+        of translated copies still move independently.
+        """
+        keys = torch.column_stack(self[:-1])
+        unique, restore = torch.unique(keys, dim=0, return_inverse=True)
+        ids = torch.arange(len(keys), device=keys.device)
+        first = ids.new_full((len(unique),), len(ids)).scatter_reduce_(0, restore, ids, "amin")
+        return first, restore
+
 
 def pairs(g, index, *, image=False):
     i, j = index // len(g.length), index % len(g.length)
