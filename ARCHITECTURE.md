@@ -160,6 +160,11 @@ radians, with θ measured from +z. See [units and field conventions](docs/numeri
   on both sides of each block, including functions that cross its edges.
   The final dense operator and saved equation stay the same. Both
   methods use magnetic tests for [patches](docs/surfaces.md).
+  Eligible large wire assemblies with fixed Sommerfeld soil use compiled CPU
+  loops with up to six threads, within PyTorch's thread count and the
+  process's CPU affinity. The solver leaves PyTorch's thread setting alone.
+  These loops compile on first use in each process and have no persistent
+  cache.
 * **Three-dimensional surfaces.** An explicit call to
   [`prepare_surfaces`](docs/assemblies.md) fixes geometry and drive
   regions at one frequency. The [assembly](antsolve/solvers/joint/assembly.py)

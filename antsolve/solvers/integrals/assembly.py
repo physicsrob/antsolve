@@ -8,7 +8,8 @@ import torch
 from ...kernels import NEC2, Geometry
 from .. import sinusoidal
 from ..sinusoidal import K
-from . import cylinder, soil, spectrum
+from . import _earth_cpu, cylinder, soil, spectrum
+from ._cpu import worker_count
 from .differentiation import reaction, replay
 from .edges import edges
 from .pairs import _translate, integrate, reactions
@@ -62,24 +63,49 @@ def _local(plan, g, rule, order, *, image=False):
     return base, _matrix(n, blocks)
 
 
-def _soil_values(evaluate, image, *, share, batch=512):
+# Smallest jobs worth the compiled CPU loops of the fixed soil: live pairs of
+# a reverse-mode pass, and distinct detached pairs of any forward. A cold
+# process breaks even near 30-40k live or 130-150k distinct pairs, where the
+# compilation costs about 14 s with the first derivative and 8 s without.
+# Twice that amortizes it with margin.
+_GRAD_PAIRS = 65536
+_VALUE_PAIRS = 262144
+
+
+def _compiled(plan, image, paired):
+    """True where the compiled loops may replace the paired rule on fixed soil."""
+    field = plan.sommerfeld
+    if not paired or plan.kh is not None or image.j.device.type != "cpu":
+        return False
+    if field.epsc.real < 1 and field.epsc.imag == 0:
+        return False
+    table = field.table
+    dual = torch.autograd.forward_ad.unpack_dual
+    return table is None or not any(
+        q.requires_grad or dual(q).tangent is not None for q in table.regions
+    )
+
+
+def _soil_values(evaluate, image, *, share, batch=512, bulk=None):
+    """Blocks of all rows. bulk takes the distinct rows of a large job, or returns None."""
     ids = torch.arange(len(image.j), device=image.j.device)
     if share:
         # Identical translated pairs see the same soil.
-        keys = torch.column_stack(image[:-1])
-        unique, restore = torch.unique(keys, dim=0, return_inverse=True)
-        ids = ids.new_full((len(unique),), len(ids)).scatter_reduce_(0, restore, ids, "amin")
-    blocks = torch.cat([evaluate(image.select(chunk)) for chunk in ids.split(batch)])
+        ids, restore = image.distinct_images()
+    blocks = bulk(ids) if bulk is not None and len(ids) >= _VALUE_PAIRS else None
+    if blocks is None:
+        blocks = torch.cat([evaluate(image.select(chunk)) for chunk in ids.split(batch)])
     return blocks[restore] if share else blocks
 
 
-def _soil_tiles(evaluate, image, live=None):
+def _soil_tiles(evaluate, image, live=None, bulk=None):
     """Share values only. Translated pairs can still move independently.
 
     Rows outside the optional live mask keep their value as a constant.
+    bulk is the hook of _soil_values for the detached distinct rows.
     """
     frozen = Pair(*(x.detach() for x in image))
-    values = _soil_values(evaluate, frozen, share=True)
+    values = _soil_values(evaluate, frozen, share=True, bulk=bulk)
     rows = None if live is None or live.all() else live.nonzero().flatten()
     if rows is not None and not len(rows):
         return values
@@ -119,14 +145,35 @@ def _ground(plan, g, order, subset=None, *, paired=True, active_intervals=None):
     # large reverse-mode jobs, recompute one block at a time in backward.
     table = plan.sommerfeld.table
     fixed = table is None or not any(q.requires_grad for q in table.regions)
-    if len(ids) > 512 and active and torch.is_grad_enabled() and fixed and not forward:
-        live = None
+
+    # Large CPU jobs on fixed soil take compiled loops. None from them means
+    # unsupported inputs, which keep the tensor rules.
+    def values(rows):
+        # Detached rows record no graph, whatever the caller differentiates.
+        part = Pair(*(x.detach() for x in image.select(rows)))
+        return _earth_cpu.blocks(plan, part, order, paired, ids[rows], workers=worker_count())
+
+    bulk = values if not forward and _compiled(plan, image, paired) else None
+    if active and torch.is_grad_enabled() and not forward:
+        live, blocks = None, None
         if active_intervals is not None:
             # A pair is fixed only when neither of its intervals can move.
             live = active_intervals[ids // n] | active_intervals[ids % n]
-        blocks = _soil_tiles(evaluate, image, live)
+        if bulk is not None and (len(ids) if live is None else int(live.sum())) >= _GRAD_PAIRS:
+            blocks = _earth_cpu.blocks(
+                plan, image, order, paired, ids, active_intervals, workers=worker_count()
+            )
+            bulk = None  # Asked once. A decline also holds for the detached rows.
+        if blocks is None and len(ids) > 512 and fixed:
+            # Few live pairs can still leave many distinct fixed ones. Those
+            # take the compiled forward, and only the live rows replay.
+            blocks = _soil_tiles(evaluate, image, live, bulk)
+        elif blocks is None:
+            blocks = _soil_values(evaluate, image, share=False)
     else:
-        blocks = _soil_values(evaluate, image, share=n >= 8 and not active and not forward)
+        # Without a graph, translated copies share one evaluation first.
+        share = n >= 8 and not active and not forward
+        blocks = _soil_values(evaluate, image, share=share, bulk=bulk)
     if subset is not None:
         blocks = blocks.new_zeros((n * n, 3, 3)).index_copy(0, ids, blocks)
     return _matrix(n, [blocks])
@@ -178,6 +225,12 @@ def fields(plan, g, order=12, *, spectral=True, active_intervals=None):
     return base, extra
 
 
+# Quadrature samples per charge-potential batch. The larger one serves CPU
+# jobs that fill it at least once.
+_TRACE_SAMPLES = 32768
+_TRACE_SAMPLES_CPU = 393216
+
+
 def _joint_traces(plan, g):
     """Return incident ends and common radii when a joint correction may be needed.
 
@@ -227,6 +280,9 @@ def _reciprocal(plan, g, h, order, active=None):
     potential depends on the side from which the joint is approached. Use
     a common value so Kirchhoff's sum cancels before averaging the two
     radius kernels. Retain the physical open-end charges.
+
+    active is the solver's reverse-mode interval mask. The potential of a
+    fixed source at a fixed end is then a constant and keeps no graph.
     """
     i, end, common = _joint_traces(plan, g)
     if len(i):
@@ -237,12 +293,14 @@ def _reciprocal(plan, g, h, order, active=None):
             (torch.ones_like(phase), phase.sin(), -2 * (phase / 2).sin().square()), -1
         )
         q = g.center[i] + offset[i, end, None] * g.direction[i]
-# Quadrature samples per charge-potential batch. The larger one serves CPU
-# jobs that fill it at least once.
-_TRACE_SAMPLES = 32768
-_TRACE_SAMPLES_CPU = 393216
+        mirror = q.new_tensor([1.0, 1.0, -1.0])
 
-
+        def difference(rows, columns):
+            """Own minus shared potential at some ends, from all or selected sources."""
+            source, charge = g, trace
+            if columns is not None:
+                parts = (x[columns] for x in (g.center, g.direction, g.length, g.radius))
+                source, charge = Geometry(*parts, g.wavelength), trace[columns]
 
             def at(point):
                 own = charge_potential(source, point, g.radius[i[rows]], charge, order)
@@ -311,20 +369,9 @@ def wire_map(plan, g, trial, order=12, *, active_intervals=None):
             extended=plan.ek,
             active_intervals=local,
         )
-
-    active is the solver's reverse-mode interval mask. The potential of a
-    fixed source at a fixed end is then a constant and keeps no graph.
     if extra is not None and plan.kh is None:
         # Both ray directions approximate the same reciprocal ground
         # reaction. Use their mean, as in the direct wire block. Preserve
         # the one-sided current-element approximation on explicit KH.
         extra = (extra + extra.mT) / 2
     return project(plan, g, trial, h, extra, order, active_intervals=local)
-        mirror = q.new_tensor([1.0, 1.0, -1.0])
-
-        def difference(rows, columns):
-            """Own minus shared potential at some ends, from all or selected sources."""
-            source, charge = g, trace
-            if columns is not None:
-                parts = (x[columns] for x in (g.center, g.direction, g.length, g.radius))
-                source, charge = Geometry(*parts, g.wavelength), trace[columns]
