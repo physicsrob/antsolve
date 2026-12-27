@@ -106,7 +106,7 @@ At 14.2 MHz the predicted impedance in free space is 67.0 − j34.4 Ω.
 
 ### Reproduce the Yagi optimization
 
-Save [yagi_rejection.py](https://raw.githubusercontent.com/physicsrob/antsolve/v0.5.0/examples/yagi_rejection.py) to your working directory, then run
+Save [yagi_rejection.py](https://raw.githubusercontent.com/physicsrob/antsolve/v0.5.1/examples/yagi_rejection.py) to your working directory, then run
 
 ```sh
 python yagi_rejection.py
@@ -166,7 +166,7 @@ Of course, a change that improves forward gain might make the SWR or rear reject
 
 If you already have a collection of NEC-2 files, you can use them directly with Antsolve. If you use an antenna editor such as 4nec2, [export a plain NEC-2 file](docs/cli.md#use-a-model-from-an-antenna-editor) with any variables and formulas evaluated first.
 
-You can download the [original DK7ZB Yagi](https://raw.githubusercontent.com/physicsrob/antsolve/v0.5.0/examples/yagi-dk7zb.nec) or the [redesigned antenna](https://raw.githubusercontent.com/physicsrob/antsolve/v0.5.0/examples/yagi-default.nec) as a NEC-2 file. To simulate the redesign, [install Antsolve](#install-and-run-the-optimizer) and run the following command in the directory where you saved `yagi-default.nec`.
+You can download the [original DK7ZB Yagi](https://raw.githubusercontent.com/physicsrob/antsolve/v0.5.1/examples/yagi-dk7zb.nec) or the [redesigned antenna](https://raw.githubusercontent.com/physicsrob/antsolve/v0.5.1/examples/yagi-default.nec) as a NEC-2 file. To simulate the redesign, [install Antsolve](#install-and-run-the-optimizer) and run the following command in the directory where you saved `yagi-default.nec`.
 
 ```sh
 antsolve yagi-default.nec -o yagi.out
@@ -196,7 +196,7 @@ For a shorter overview, see [where the models agree, where they differ, and the 
 
 ## Status and license
 
-The current release is [**0.5.0**](https://pypi.org/project/antsolve/0.5.0/).
+The current release is [**0.5.1**](https://pypi.org/project/antsolve/0.5.1/).
 
 Antsolve is distributed under the [Apache License 2.0](LICENSE). Third-party antenna designs and measurement data retain their original licensing terms. See [NOTICE](NOTICE) for attribution.
 

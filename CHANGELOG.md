@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.5.1
+
+The default solver now assembles Sommerfeld ground interactions faster.
+This applies to NEC-2 files that select the Sommerfeld ground with `GN 2`
+and to Python calls that pass `ground_model="sommerfeld"`. When you move
+an antenna near fixed wires, the solver can skip recalculating the ground
+interactions between those wires during differentiation. Their currents
+still respond to the moving antenna.
+
 ## 0.5.0
 
 This is the first release on PyPI. Install Antsolve with

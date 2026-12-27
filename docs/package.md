@@ -121,6 +121,6 @@ The source examples include a ladder line beside a pipe, a beam on a mast and a 
 
 For large decks, `--max-actions` limits scheduled work and `--max-matrix-mib` limits each main dense matrix. Joining saved conductors can require a larger matrix on restart. Allow extra memory for other arrays and results. Keep the solver, dialect and subdivisions fixed for restarts.
 
-The [documentation](https://github.com/physicsrob/antsolve/blob/v0.5.0/docs/README.md) covers solver and restart choices, numerical checks, surface models, the card reference and worked examples. See also the [comparison with measured antennas](https://github.com/physicsrob/antsolve/blob/v0.5.0/docs/antenna-validation.md) and the [standalone Yagi optimizer](https://raw.githubusercontent.com/physicsrob/antsolve/v0.5.0/examples/yagi_rejection.py).
+The [documentation](https://github.com/physicsrob/antsolve/blob/v0.5.1/docs/README.md) covers solver and restart choices, numerical checks, surface models, the card reference and worked examples. See also the [comparison with measured antennas](https://github.com/physicsrob/antsolve/blob/v0.5.1/docs/antenna-validation.md) and the [standalone Yagi optimizer](https://raw.githubusercontent.com/physicsrob/antsolve/v0.5.1/examples/yagi_rejection.py).
 
 Antsolve’s code is licensed under Apache-2.0. Both packages include `LICENSE` and `NOTICE`. If you publish results, please cite the version you used. The source archive includes `CITATION.cff`.
