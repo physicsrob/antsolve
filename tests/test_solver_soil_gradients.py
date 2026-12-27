@@ -12,6 +12,17 @@ from antsolve.kernels import Plan, somnec
 from antsolve.solvers.integrals import assembly, soil, windows
 from tests.test_solver_spectrum import direct
 
+SKEW = """CE
+GW 1 1 -.04 0 .05 0 0 .05 .001
+GW 2 1 .02 .01 .05 .06 .01 .05 .001
+GE
+GN 2 0 0 0 13 .005
+FR 0 1 0 0 299.8
+EX 0 1 1 0 1
+XQ
+EN
+"""
+
 
 class SoilGradients(unittest.TestCase):
     def test_straight_dipole_with_one_moving_tip(self):
@@ -57,17 +68,7 @@ class SoilGradients(unittest.TestCase):
             self.assertLess(slopes[1], 0.2 * slopes[0])
 
     def test_skew_image_and_yaw_derivative_against_independent_spectrum(self):
-        text = """CE
-GW 1 1 -.04 0 .05 0 0 .05 .001
-GW 2 1 .02 .01 .05 .06 .01 .05 .001
-GE
-GN 2 0 0 0 13 .005
-FR 0 1 0 0 299.8
-EX 0 1 1 0 1
-XQ
-EN
-"""
-        model = parse_program(text).executions[0].model
+        model = parse_program(SKEW).executions[0].model
         grid = somnec.generate(*model.soil, model.f)
         plan = Plan(model, kh=None, ground_table=grid)
         g = plan.geometry()
@@ -108,6 +109,48 @@ EN
         torch.testing.assert_close(
             block(yaw, cutoff), block(yaw, spectral=False), atol=1e-12, rtol=1e-11
         )
+
+    def test_paired_radii_average_both_sides_in_and_out_of_vertical_planes(self):
+        model = parse_program(SKEW).executions[0].model
+        plan = Plan(model, kh=None, ground_table=somnec.generate(*model.soil, model.f))
+        c, s = np.cos(0.3), np.sin(0.3)
+        rows = [
+            # Image displacement, receiver tangent and image direction.
+            ((0.03, 0, 0.1), (1, 0, 0), (c, 0, s)),  # skew in the plane y = 0
+            ((0, 0.03, 0.1), (0, 1, 0), (0, c, s)),  # skew in the plane x = 0
+            ((0.03, 0.02, 0.1), (1, 0, 0), (1, 0, 0)),  # parallel, out of plane
+            # In x = 0, but the aligned shift of a vertical source is along y.
+            ((0, 3e-6, 0.1), (0, 0, 1), (0, 0, -1)),
+            ((0, 0, 0.1), (0, 0, 1), (0, 0, -1)),  # collinear, shifted along y
+        ]
+        d, u, v = (torch.tensor(x, dtype=torch.float64) for x in zip(*rows))
+        size = torch.full((len(rows),), 0.02, dtype=torch.float64)
+        image = windows.Pair(d, u, v, size, size, size / 10, torch.arange(len(rows)))
+        # Every node here is far above the ground, so the pair is the plain
+        # mean of two one-sided results. Cuts and damping use the radius
+        # squared. Only the transverse shift changes sign.
+        single = soil.sommerfeld(plan, image)
+        mean = 0.5 * (single + soil.sommerfeld(plan, image._replace(a=-image.a)))
+        actual = soil.sommerfeld(plan, image, paired=True)
+        torch.testing.assert_close(actual, mean, rtol=1e-11, atol=1e-11)
+        self.assertGreater((actual[2] - single[2]).norm(), 1e-6 * single[2].norm())
+
+        # Moving a wire out of its plane changes the single ray to first
+        # order. Active coordinates must keep both samples, whose mean is even.
+        out = torch.tensor([[0.0, 1, 0], [1, 0, 0]], dtype=torch.float64)
+        fixed = image.select([0, 1])
+
+        def slopes(paired):
+            def moved(shift):
+                pair = fixed._replace(delta=fixed.delta + shift[:, None] * out)
+                return torch.view_as_real(soil.sommerfeld(plan, pair, paired=paired))
+
+            zero = torch.zeros(2, dtype=torch.float64, requires_grad=True)
+            forward = torch.func.jvp(moved, (zero.detach(),), (torch.ones_like(zero),))[1]
+            return forward, torch.autograd.grad(moved(zero).sum(), zero)[0]
+
+        for even, odd in zip(slopes(True), slopes(False), strict=True):
+            self.assertLess(even.abs().max(), 1e-6 * odd.abs().max())
 
     def test_opposite_ray_clears_the_surface(self):
         # A horizontal source and image displacement (0,3z/4,z) give

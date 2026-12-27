@@ -88,6 +88,24 @@ def _opposite(delta, p):
     return 0.5 * (t.square() * (3 - 2 * t)).prod(-1)
 
 
+def _mirrored(delta, p):
+    """Nodes whose two radius samples give the same tested field.
+
+    Exact zeros place both wires in a vertical coordinate plane. The two
+    shifted rays are then reflections of each other in that plane. Their
+    fields differ only in the sign of the component normal to it, which
+    the receiver tangent does not test. This holds for values only. A
+    derivative can still move either wire out of the plane.
+    """
+    flat = (delta == 0) & (p.u == 0) & (p.v == 0)
+    # The EFLD shift is normal to the plane except in its aligned
+    # fallback for a near-vertical source, which is always along y. Use
+    # the kernel's own thresholds for that fallback.
+    aligned = torch.linalg.cross(p.v, delta).square().sum(-1) <= 1e-10
+    upright = torch.linalg.vector_norm(p.v[:, :2], dim=-1) < 1e-5
+    return flat[:, 1] | (flat[:, 0] & ~(aligned & upright))
+
+
 def sommerfeld(plan, image, order=12, *, paired=False):
     """GN 2. Integrate on the existing SOMNEC table and retain the Norton branch."""
     soil = plan.sommerfeld
@@ -96,18 +114,26 @@ def sommerfeld(plan, image, order=12, *, paired=False):
     delta = p.delta + s[:, None] * p.u
     integrate = partial(table.integrate, order=order)
 
-    def sample(radius):
+    def sample(d, q, radius):
         # The radius is signed only for the transverse shift. Both rays
         # preserve the source projection and the same squared distance.
-        return soil.correction(delta, p.v, radius, 2 * p.T, source_integral=integrate)
+        return soil.correction(d, q.v, radius, 2 * q.T, source_integral=integrate)
 
-    y = sample(p.a)
+    y = sample(delta, p, p.a)
     if paired:
         # One-sided EFLD selects the upward normal. At vertical-plane
         # alignment that choice flips with wire order. Sample both
         # normals to cancel the odd variation in the displacement.
         weight = _opposite(delta, p)
-        other = sample(torch.where(weight > 0, -p.a, p.a))
-        y = y + weight[:, None, None] * (other - y)
+        # A zero weight removes the second sample and its derivatives.
+        needed = weight > 0
+        dual = torch.autograd.forward_ad.unpack_dual
+        if not any(x.requires_grad or dual(x).tangent is not None for x in image[:-1]):
+            needed = needed & ~_mirrored(delta, p)
+        (rows,) = torch.where(needed)
+        if len(rows):
+            q = p.select(rows)
+            other = sample(delta[rows], q, -q.a)
+            y = y.index_add(0, rows, weight[rows, None, None] * (other - y[rows]))
     a, b, c = (y * p.u[:, None, :]).sum(-1).unbind(-1)
     return -_test(len(image.S), i, s, w, torch.stack((a, b, c - a), -1))
