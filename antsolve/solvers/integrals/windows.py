@@ -97,7 +97,8 @@ def panels(pair, *, cuts=(), center=False, norton=False):
         width = half.detach().square()
         split = width > (1.0 / K) ** 2
         z = (distance * v[i]).sum(-1)
-        normal = (distance - z[:, None] * v[i]).square().sum(-1) + a[i].square()
+        rho2 = (distance - z[:, None] * v[i]).square().sum(-1)
+        normal = rho2 + a[i].square()
         tip = normal + (z.abs() - T[i]).square()
         split = split | (width > ratio**2 * tip) | (width * angle[i] > ratio**2 * normal)
         if center:
@@ -110,6 +111,10 @@ def panels(pair, *, cuts=(), center=False, norton=False):
             speed = u[i, :2].square().sum(-1)
             far = distance.square().sum(-1) > 0.95
             split = split | (far & (width * speed > ratio**2 * xy))
+            # The unit normal of the radius shift turns on the scale of the
+            # bare distance to the source axis, which the radius would hide,
+            # until the kernel's aligned fallback at 1e-10.
+            split = split | (width * angle[i] > ratio**2 * rho2.clamp_min(1e-10))
         work.append((i[~split], mid[~split], half[~split]))
         first, m, h = i[split], mid[split], half[split] / 2
         if (m + h == m).any():

@@ -105,13 +105,17 @@ class SoilGradients(unittest.TestCase):
                 patch.object(assembly, "replay", replay),
                 patch.object(assembly, "wire_map", wire_map),
             ):
-                z = DefaultSolver().solve(
-                    *layout(gap, radius, lift),
-                    mesh=mesh,
-                    frequency_hz=300e6,
-                    ground=Soil(13, 0.005),
-                    ground_model="sommerfeld",
-                ).impedance_ohm
+                z = (
+                    DefaultSolver()
+                    .solve(
+                        *layout(gap, radius, lift),
+                        mesh=mesh,
+                        frequency_hz=300e6,
+                        ground=Soil(13, 0.005),
+                        ground_model="sommerfeld",
+                    )
+                    .impedance_ohm
+                )
             slopes = [
                 torch.stack(torch.autograd.grad(part, (gap, radius), retain_graph=True))
                 for part in (z.real, z.imag)
@@ -205,6 +209,103 @@ class SoilGradients(unittest.TestCase):
             block(yaw, cutoff), block(yaw, spectral=False), atol=1e-12, rtol=1e-11
         )
 
+    def test_self_image_sign_cut_and_rotation(self):
+        # The second row rotates the first onto x. Reverse the receiver
+        # in the third row to check the opposite projection as well.
+        u = torch.tensor(
+            [[0.36, 0.48, 0.8], [0.6, 0, 0.8], [-0.36, -0.48, -0.8]], dtype=torch.float64
+        )
+        v = u[[0, 1, 0]] * u.new_tensor([1, 1, -1])
+        d = u.new_tensor([[0, 0, 0.2]] * 3, requires_grad=True)
+        size = u.new_full((3,), 0.02)
+        image = windows.Pair(d, u, v, size, size, size / 10, torch.arange(3))
+
+        # Reproduce a product residual even on CPUs without fused arithmetic.
+        cross = torch.linalg.cross
+
+        def residual(x, y):
+            result = cross(x, y)
+            if y is u:
+                result = result + u[:, 1:2] * u.new_tensor([0, 0, 1e-18])
+            return result
+
+        with patch.object(torch.linalg, "cross", residual):
+            cut = soil._soil_cuts(image)[2]
+        torch.testing.assert_close(cut, size, atol=0, rtol=0)
+        torch.testing.assert_close(torch.autograd.grad(cut.sum(), d)[0], torch.zeros_like(d))
+
+        model = parse_program(SKEW).executions[0].model
+        plan = Plan(model, kh=None, ground_table=somnec.generate(*model.soil, model.f))
+        block = soil.sommerfeld(plan, image.select([0, 1]), paired=True)
+        torch.testing.assert_close(block[0], block[1], atol=1e-10, rtol=1e-10)
+        skew, axial, _ = torch.autograd.grad(block.real.sum(), d)[0]
+        rotation = u.new_tensor([[0.6, -0.8, 0], [0.8, 0.6, 0], [0, 0, 1]])
+        torch.testing.assert_close(skew, rotation @ axial, atol=1e-8, rtol=1e-9)
+
+    def test_moving_sign_cut(self):
+        # With v along x the root is -dy/uy, even for a tiny resolved uy.
+        u = torch.tensor([[0, 1, 0], [1, 1e-18, 0]], dtype=torch.float64)
+        v = u.new_tensor([[1, 0, 0]] * 2)
+        d = u.new_tensor([[0.03, -0.006, 0.1], [0.03, -6e-21, 0.1]], requires_grad=True)
+        size = u.new_full((2,), 0.02)
+        image = windows.Pair(d, u, v, size, size, size / 10, torch.arange(2))
+        cut = soil._soil_cuts(image)[2]
+        torch.testing.assert_close(cut, u.new_full((2,), 0.006), atol=0, rtol=1e-14)
+        (slope,) = torch.autograd.grad(cut.sum(), d)
+        torch.testing.assert_close(slope[:, 1], -1 / u[:, 1], atol=0, rtol=1e-14)
+
+    def test_paired_full_weight_removes_the_sign_cut(self):
+        # Row 0 is an offset, nearly vertical pair. Its tiny projections
+        # are perpendicular, so the projected determinant az = 1e-20 is
+        # nonzero and the sign root sits exactly at s = 0 with slope -1/uy.
+        # Row 1 is its vertical projection. Row 2 repeats row 0 with the
+        # lower source end less than two radii above the ground. Row 3 is
+        # a resolved crossing of horizontal wires.
+        tiny = 1e-10
+        u = torch.tensor([[0, tiny, 1], [0, 0, 1], [0, tiny, 1], [0, 1, 0]], dtype=torch.float64)
+        v = u.new_tensor([[tiny, 0, -1], [0, 0, -1], [tiny, 0, -1], [1, 0, 0]])
+        d = u.new_tensor(
+            [[0.03, 0, 0.2], [0.03, 0, 0.2], [0.03, 0, 0.043], [0.03, -0.006, 0.1]],
+            requires_grad=True,
+        )
+        size = u.new_full((4,), 0.02)
+        image = windows.Pair(d, u, v, size, size, size / 10, torch.arange(4))
+        az = torch.linalg.cross(v, u)[:, 2]
+        self.assertEqual((az != 0).tolist(), [True, False, True, True])
+
+        # The one-sided calculation keeps every genuine crossing.
+        single = soil._soil_cuts(image)[2]
+        expected = u.new_tensor([0, 0.02, 0, 0.006])
+        torch.testing.assert_close(single, expected, atol=0, rtol=1e-14)
+        (slope,) = torch.autograd.grad(single.sum(), d)
+        steep = u.new_tensor([-1 / tiny, 0, -1 / tiny, -1])
+        torch.testing.assert_close(slope[:, 1], steep, atol=0, rtol=1e-14)
+
+        # Rows 0, 1 and 3 clear the ground by two radii at both source
+        # ends, which proves full weight for any shift. The bound does
+        # not look at the actual drop, so the low row keeps its cut.
+        both = soil._soil_cuts(image, True)[2]
+        torch.testing.assert_close(both, u.new_tensor([0.02, 0.02, 0, 0.02]), atol=0, rtol=0)
+        (slope,) = torch.autograd.grad(both.sum(), d)
+        kept = steep * u.new_tensor([0, 0, 1, 0])
+        torch.testing.assert_close(slope[:, 1], kept, atol=0, rtol=1e-14)
+        # The premise of the proof: exactly one half at any receiver point.
+        rows = torch.tensor([0, 1, 3]).repeat_interleave(41)
+        s = torch.linspace(-1, 1, 41, dtype=torch.float64).repeat(3) * 0.02
+        p = image.select(rows)
+        weight = soil._opposite(p.delta + s[:, None] * p.u, p)
+        self.assertTrue((weight == 0.5).all())
+
+        # Without the cut the nearly vertical pair follows its projection.
+        model = parse_program(SKEW).executions[0].model
+        plan = Plan(model, kh=None, ground_table=somnec.generate(*model.soil, model.f))
+        block = soil.sommerfeld(plan, image.select([0, 1]), paired=True)
+        torch.testing.assert_close(block[0], block[1], atol=1e-9, rtol=1e-7)
+        for part in (block.real, block.imag):
+            near, vertical = torch.autograd.grad(part.sum(), d, retain_graph=True)[0][:2]
+            self.assertGreater(vertical.abs().max(), 0)
+            torch.testing.assert_close(near, vertical, atol=1e-7, rtol=1e-6)
+
     def test_paired_radii_average_both_sides_in_and_out_of_vertical_planes(self):
         model = parse_program(SKEW).executions[0].model
         plan = Plan(model, kh=None, ground_table=somnec.generate(*model.soil, model.f))
@@ -246,6 +347,33 @@ class SoilGradients(unittest.TestCase):
 
         for even, odd in zip(slopes(True), slopes(False), strict=True):
             self.assertLess(even.abs().max(), 1e-6 * odd.abs().max())
+
+    def test_norton_panels_resolve_the_rotating_normal(self):
+        # The receiver passes the image axis at a twentieth of a radius,
+        # where the shift normal turns by almost pi. Row 1 meets the axis.
+        u = torch.tensor([[0.0, 1, 0]] * 2, dtype=torch.float64)
+        v = u.new_tensor([[1, 0, 0]] * 2)
+        d = u.new_tensor([[0.3, 0, 1e-4], [0.3, 0, 0]])
+        size = u.new_full((2,), 0.02)
+        image = windows.Pair(d, u, v, size, size, size / 10, torch.arange(2))
+
+        def resolved(**kwargs):
+            i, mid, half = windows.panels(image, **kwargs)
+            covered = torch.zeros_like(size).index_add(0, i, half)
+            torch.testing.assert_close(covered, size, atol=0, rtol=1e-14)
+            keep = i == 0
+            ends = [d[0] + s[keep, None] * u[0] for s in (mid - half, mid + half)]
+            n = [torch.nn.functional.normalize(torch.linalg.cross(v[:1], x), dim=1) for x in ends]
+            return (n[0] * n[1]).sum(-1).min().item(), half[~keep].min().item()
+
+        # The radius alone stops at a panel spanning 85 degrees of turn.
+        self.assertLess(resolved()[0], 0.1)
+        # width <= ratio**2 * rho2 bounds the tangent of the turn by 1.13.
+        cosine, smallest = resolved(norton=True)
+        self.assertGreater(cosine, 0.6)
+        # Refinement ends at the aligned fallback instead of the axis.
+        self.assertGreater(smallest, 1e-6)
+        self.assertLess(smallest, 4.5e-6)
 
     def test_opposite_ray_clears_the_surface(self):
         # A horizontal source and image displacement (0,3z/4,z) give

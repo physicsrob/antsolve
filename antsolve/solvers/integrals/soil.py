@@ -51,16 +51,34 @@ def reflection(plan, g, image, order=12):
     return -_test(len(d), i, s, w, y)
 
 
-def _soil_cuts(image):
-    """Receiver switches in EFLD and changes in the SOMNEC source panels."""
-    d, u, v, S, _, a, _ = image
+def _soil_cuts(image, paired=False):
+    """Receiver switches in EFLD and changes in the SOMNEC source panels.
+
+    ``paired`` must match the evaluation that integrates on these panels.
+    """
+    d, u, v, S, T, a, _ = image
     cuts = list(intersections(d, u, 0.95, S))
     # The displacement perpendicular to the source axis controls both
     # the radius shift and the transverse taper of the table correction.
     normal = torch.linalg.cross(v, d)
     rate = torch.linalg.cross(v, u)
     az, cz = rate[:, 2], normal[:, 2]
-    interior = cz.abs() < S * az.abs()
+    # Equal or opposite horizontal projections give a constant sign along
+    # the receiver. A fused cross product can still leave a tiny nonzero
+    # az, turning a self-image's cz == 0 into a moving root with slope 1/az.
+    same = (u[:, :2] == v[:, :2]).all(dim=1)
+    reversed_xy = (u[:, :2] == -v[:, :2]).all(dim=1)
+    interior = ~(same | reversed_xy) & (cz.abs() < S * az.abs())
+    if paired:
+        # The root only marks where the one-sided normal changes sign. The
+        # drop of either shifted ray is at most one radius, so _opposite
+        # is exactly one half wherever the lower source end clears the
+        # ground by two radii. If that holds on the whole receiver, the
+        # mean of both radius samples is the same function on each side
+        # of the root and needs no cut. This is a proof, not a tolerance.
+        # It also covers a root whose slope 1/az is a rounding artifact.
+        clear = d[:, 2] - S * u[:, 2].abs() - T * v[:, 2].abs()
+        interior = interior & ~(clear >= 2 * a.abs())
     cuts.append(torch.where(interior, -cz / torch.where(interior, az, 1.0), S))
     for gap in (1e-10, (0.95**2 / (1 - 0.95**2)) * a.square()):
         cuts.extend(intersections(normal, rate, gap, S))
@@ -109,7 +127,8 @@ def _mirrored(delta, p):
 def sommerfeld(plan, image, order=12, *, paired=False):
     """GN 2. Integrate on the existing SOMNEC table and retain the Norton branch."""
     soil = plan.sommerfeld
-    i, s, w = points(image, order, cuts=_soil_cuts(image), center=True, norton=True)
+    cuts = _soil_cuts(image, paired)
+    i, s, w = points(image, order, cuts=cuts, center=True, norton=True)
     p = image.select(i)
     delta = p.delta + s[:, None] * p.u
     integrate = partial(table.integrate, order=order)
