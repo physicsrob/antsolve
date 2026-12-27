@@ -3,7 +3,7 @@
 import cmath
 from collections.abc import Mapping
 from dataclasses import dataclass
-from itertools import combinations, pairwise
+from itertools import pairwise
 import math
 from numbers import Complex, Real
 
@@ -186,7 +186,21 @@ def _contacts(legs, xyz):
         length = np.linalg.norm(xyz[b] - xyz[a])
         if not math.isfinite(length) or length <= 0:
             raise ValueError(f"collapsed or nonfinite leg on {name}")
-    for (name, a, b, r), (other, c, d, s) in combinations(legs, 2):
+    # Screen: grow the box around each leg by its radius plus 64 ulp of its
+    # largest coordinate. A gap between two boxes along an axis is a lower
+    # bound on the distance, so only legs with overlapping boxes can touch.
+    # Two legs sharing a Point always remain. An infinite box hides nothing.
+    ends = xyz[[leg[1:3] for leg in legs]]
+    with np.errstate(over="ignore"):
+        pad = [r for *_, r in legs] + 64 * np.spacing(np.abs(ends).max(axis=(1, 2)))
+        lo, hi = ends.min(axis=1) - pad[:, None], ends.max(axis=1) + pad[:, None]
+
+    def near(i):
+        apart = (lo[i + 1 :] > hi[i]) | (lo[i] > hi[i + 1 :])
+        return (i + 1 + np.flatnonzero(~apart.any(axis=1))).tolist()
+
+    pairs = ((legs[i], legs[j]) for i in range(len(legs)) for j in near(i))
+    for (name, a, b, r), (other, c, d, s) in pairs:
         # Allow for the rounding of translated coordinates at tangency.
         endpoints = xyz[a], xyz[b], xyz[c], xyz[d]
         clearance = r + s + 4 * math.ulp(np.max(np.abs(endpoints)))

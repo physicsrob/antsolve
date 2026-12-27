@@ -235,6 +235,27 @@ class PhysicalTests(unittest.TestCase):
                 validate(dict(self.wires, extra=wire(*points, radius=0.01)), self.source)
 
 
+class ContactScreenTests(unittest.TestCase):
+    def test_translated_tangency_and_the_first_error(self):
+        def across(x, z):
+            return wire(Point(x, 999, z), Point(x, 1001, z), radius=0.01)
+
+        a, b, c, d = (Point(x - 2000, 1000, 1000) for x in range(4))
+        wires = {"left": wire(a, b, radius=0.01), "right": wire(c, d, radius=0.01)}
+        validate(dict(wires, extra=across(-1999.5, 1000.0201)), Voltage(b, c))
+        extra = dict(late=across(-1997.5, 1000), early=across(-1999.5, 1000.02))
+        with self.assertRaisesRegex(ValueError, "between left and early, share"):
+            validate(wires | extra, Voltage(b, c))
+
+    def test_largest_coordinates_do_not_warn(self):
+        # The gaps are below the rounding of the largest double, hence contact.
+        a, b, c, d = (Point(1.7976931348623157e308, y, 0) for y in range(4))
+        wires = {"left": wire(a, b, radius=0.01), "right": wire(c, d, radius=0.01)}
+        with warnings.catch_warnings(), self.assertRaisesRegex(ValueError, "contact"):
+            warnings.simplefilter("error")
+            validate(wires, Voltage(b, c))
+
+
 class LayoutTests(unittest.TestCase):
     def test_centered_vertical_elements(self):
         for factory, length, x in ((dipole, 0.50, 0), (yagi, 0.49, 0.2)):
