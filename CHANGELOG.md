@@ -1,5 +1,20 @@
 # Release notes
 
+## 0.5.2
+
+The default solver automatically speeds up values and first derivatives for
+eligible large Sommerfeld jobs with fixed soil. The first such job in a
+process waits for Numba compilation. Small jobs, higher derivatives and
+`torch.func` still use PyTorch.
+
+This release corrects two slopes over Sommerfeld ground, where Antsolve
+averages the field at two points on opposite sides of a wire. The slope no
+longer jumps when those points trade places, and it follows their quick
+rotation where a wire nearly lines up with its image.
+
+Large Python wire models check for unintended contact faster. `--compat` is
+unchanged.
+
 ## 0.5.1
 
 The default solver now assembles Sommerfeld ground interactions faster.

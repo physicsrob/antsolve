@@ -16,7 +16,7 @@ If you already have a NEC-2 file, you can run it from the command line.
 antsolve myantenna.nec
 ```
 
-Pip installs NumPy, PyTorch and Numba with Antsolve. Numba compiles the surface routines on first use. Both examples below run with the installed package alone.
+Pip installs NumPy, PyTorch and Numba with Antsolve. Numba compiles the surface routines and the wire kernels for large Sommerfeld jobs on first use. Both examples below run with the installed package alone.
 
 ## Linux CPU-only installation
 
@@ -104,6 +104,11 @@ The wire design interface supports round wires, one voltage source, series compo
 
 With `Soil` the default is `ground_model="reflection"`, the `GN 0` approximation. For low wires try `ground_model="sommerfeld"` at fixed frequencies. Both support geometry derivatives. Use reflection for frequency derivatives.
 
+The first eligible large Sommerfeld job with fixed soil in each process takes
+extra time at the start while Numba compiles the wire kernels. Later eligible
+jobs in that process skip this step. These kernels have
+no persistent cache. Small wire jobs still use PyTorch.
+
 ## Check a prediction
 
 * Try `mesh = mesh.subdivide(wire_factor=2, drive_factor=2)` and repeat the gain calculation. Check slopes against small changes in geometry.
@@ -121,6 +126,6 @@ The source examples include a ladder line beside a pipe, a beam on a mast and a 
 
 For large decks, `--max-actions` limits scheduled work and `--max-matrix-mib` limits each main dense matrix. Joining saved conductors can require a larger matrix on restart. Allow extra memory for other arrays and results. Keep the solver, dialect and subdivisions fixed for restarts.
 
-The [documentation](https://github.com/physicsrob/antsolve/blob/v0.5.1/docs/README.md) covers solver and restart choices, numerical checks, surface models, the card reference and worked examples. See also the [comparison with measured antennas](https://github.com/physicsrob/antsolve/blob/v0.5.1/docs/antenna-validation.md) and the [standalone Yagi optimizer](https://raw.githubusercontent.com/physicsrob/antsolve/v0.5.1/examples/yagi_rejection.py).
+The [documentation](https://github.com/physicsrob/antsolve/blob/v0.5.2/docs/README.md) covers solver and restart choices, numerical checks, surface models, the card reference and worked examples. See also the [comparison with measured antennas](https://github.com/physicsrob/antsolve/blob/v0.5.2/docs/antenna-validation.md) and the [standalone Yagi optimizer](https://raw.githubusercontent.com/physicsrob/antsolve/v0.5.2/examples/yagi_rejection.py).
 
 Antsolve’s code is licensed under Apache-2.0. Both packages include `LICENSE` and `NOTICE`. If you publish results, please cite the version you used. The source archive includes `CITATION.cff`.
